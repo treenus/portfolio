@@ -5,7 +5,7 @@ type Media = {
   image: string
   label: string
   /** Optional: 'video' is inferred from the file extension when omitted. */
-  type?: "image" | "video"
+  type?: "image" | "video" | "iframe"
   poster?: string
 }
 

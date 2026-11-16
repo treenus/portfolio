@@ -13,8 +13,10 @@ import './AccordionGallery.css';
  *   label: string,
  *   link?: string,
  *   alt?: string,
- *   type?: 'image' | 'video',
- *   poster?: string
+ *   type?: 'image' | 'video' | 'iframe',
+ *   poster?: string,
+ *   width?: number,
+ *   height?: number
  * }} GalleryItem
  */
 
@@ -211,6 +213,58 @@ const AccordionGallery = ({
     []
   );
 
+  // Defer off-screen media.
+  //
+  // Every panel's image was loading and decoding immediately, so a 19-image
+  // gallery decoded ~19 full-resolution photos (most 3024x4032, several files
+  // 1-3 MB) in one long task on the main thread — the source of the multi-second
+  // blocking time. Images now start loading roughly one viewport before they're
+  // reached, and decoding is handed off the main thread where supported.
+  //
+  // `rootMargin: '100% 0px'` = one viewport tall on both edges, so media begins
+  // downloading about a screenful early and is ready by the time it's seen.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+
+    const loads = [...root.querySelectorAll('.ag-panel__media img, .ag-panel__media video')]
+      .map(el => ({ el, src: el.dataset.agSrc }))
+      .filter(entry => entry.src);
+
+    if (!loads.length) return;
+
+    const start = el => {
+      const src = el.dataset.agSrc;
+      if (!src) return;
+      el.src = src;
+      delete el.dataset.agSrc;
+    };
+
+    // No IntersectionObserver (or reduced data preference): load everything.
+    const connection =
+      typeof navigator !== 'undefined' &&
+      (navigator.connection || navigator.mozConnection || navigator.webkitConnection);
+    if (typeof IntersectionObserver === 'undefined' || connection?.saveData) {
+      loads.forEach(({ el }) => start(el));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          start(entry.target);
+          observer.unobserve(entry.target);
+        });
+      },
+      { rootMargin: '100% 0px', threshold: 0 }
+    );
+
+    loads.forEach(({ el }) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [items]);
+
+  // Nudge tiny drags to be treated as clicks so panels are usable on touch.
   const handleEnter = i => {
     if (trigger === 'hover') setActive(i);
   };
@@ -257,6 +311,11 @@ const AccordionGallery = ({
         // item; an explicit `type: 'video'` also works for extensionless URLs.
         const isVideo =
           item.type === 'video' || /\.(mp4|webm|mov|m4v|ogv)$/i.test(item.image || '');
+        // Third-party embeds (LinkedIn, Vimeo, ...). The panel is stretched to
+        // fill its slot, so these need explicit dimensions instead of
+        // object-fit, otherwise the iframe renders at its intrinsic size and
+        // gets cropped.
+        const isEmbed = item.type === 'iframe';
         return (
           <Tag
             key={i}
@@ -275,10 +334,23 @@ const AccordionGallery = ({
           >
             <span className="ag-panel__frame">
               <span className="ag-panel__media" ref={el => (mediaRefs.current[i] = el)}>
-                {isVideo ? (
+                {isEmbed ? (
+                  <iframe
+                    src={item.image}
+                    title={item.alt || item.label || 'Embedded video'}
+                    // No allow="autoplay": the embed is cross-origin, so we
+                    // cannot start or pause it from here. It exposes its own
+                    // controls.
+                    loading="lazy"
+                    allowFullScreen
+                    className="ag-panel__embed"
+                  />
+                ) : isVideo ? (
                   <video
                     ref={el => (videoRefs.current[i] = el)}
-                    src={item.image}
+                    // Not `src`: the IntersectionObserver effect assigns the real
+                    // URL via data-ag-src shortly before the panel is reached.
+                    data-ag-src={item.image}
                     poster={item.poster}
                     // Always silent: these are ambient clips with machine noise
                     // and speech. `muted` also satisfies browser autoplay policy —
@@ -290,11 +362,21 @@ const AccordionGallery = ({
                     // (AirPlay / Cast) or into picture-in-picture.
                     disablePictureInPicture
                     disableRemotePlayback
-                    preload="metadata"
+                    preload="none"
                     aria-label={item.alt || item.label || ''}
                   />
                 ) : (
-                  <img src={item.image} alt={item.alt || item.label || ''} draggable="false" />
+                  <img
+                    data-ag-src={item.image}
+                    alt={item.alt || item.label || ''}
+                    // `decoding="async"` lets the browser decode off the main
+                    // thread, avoiding a long blocking task when many photos
+                    // become visible at once.
+                    decoding="async"
+                    width={item.width}
+                    height={item.height}
+                    draggable="false"
+                  />
                 )}
               </span>
               <span className="ag-panel__overlay" aria-hidden="true" />
