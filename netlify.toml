@@ -21,8 +21,8 @@
 # has nothing to serve, so requests never reach Next.
 #
 # This plugin is what turns the build output into a serverless function and
-# rewrites routes to it. Netlify auto-installs it when it detects Next, but that
-# detection is unreliable in a monorepo where `base` points at a subdirectory.
-# Declaring it here is explicit and idempotent.
+# rewrites routes to it. Declaring it here is explicit and idempotent; Netlify
+# would normally auto-install it, but that detection is unreliable in a monorepo
+# where `base` points at a subdirectory.
 [[plugins]]
   package = "@netlify/plugin-nextjs"

@@ -8,10 +8,16 @@ import DotField from "@/components/DotField"
 const SHARED = {
   dotRadius: 1.5,
   dotSpacing: 14,
-  // Lens radius: the area around the pointer that bulges. Was 240, which read as
-  // oversized next to the cursor itself.
-  cursorRadius: 110,
-  bulgeStrength: 0.6,
+  // Lens radius: how far the pointer's influence reaches, in px.
+  // Dots sit `dotRadius * 2 + dotSpacing` = 17px apart, so this is roughly
+  // "how many dots get pulled": 110 covered ~6 in each direction (a wide bloom),
+  // 34 covers ~2, which reads as individual dots lifting off the surface.
+  // Clamped to a 20px minimum inside DotField.
+  cursorRadius: 34,
+  // Displacement strength. With a small lens this is what sells the "lift" —
+  // the falloff is steeper, so nearby dots move noticeably while the rest stay
+  // put. Raise toward 1 for a stronger pop, lower for a gentler swell.
+  bulgeStrength: 0.75,
   glowRadius: 160,
   pattern: "grid",
   gradientAngle: 135,
