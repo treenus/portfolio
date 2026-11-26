@@ -1,6 +1,13 @@
 import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
+  // Selects the upgrade policy used by `next upgrade --agent` and by the
+  // reminders that `next dev`/`next build` surface. 'security' is also the
+  // default, but stating it explicitly keeps this app on security advisories
+  // rather than being nudged toward newer major/minor releases.
+  experimental: {
+    agentUpgrade: "security",
+  },
   async headers() {
     return [
       {
