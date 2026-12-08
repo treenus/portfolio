@@ -24,7 +24,15 @@ const SHARED = {
   twist: 0,
   glowIntensity: 0.8,
   baseOpacity: 0.55,
-  waveAmplitude: 4,
+  // `waveAmplitude` feeds the vertex shader's displacement, which advances with
+  // `uTime`. Any non-zero value keeps the rAF loop permanently busy (see the
+  // `animated` check in DotField's frame loop), which means the WebGL canvas
+  // redraws forever — including in PageSpeed's trace, where it shows up as tens
+  // of seconds of main-thread work and wrecks Speed Index / TBT.
+  //
+  // Was 4. Set to 0 by default: the field is already alive via the pointer lens.
+  // Raise it if you want ambient drift and accept the continuous repaint cost.
+  waveAmplitude: 0,
   speed: 1,
   sparkle: false,
   interactive: true,
