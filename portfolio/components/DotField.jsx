@@ -313,6 +313,11 @@ const DotField = ({
   speed = 1,
   interactive = true,
   holdToZoom = true,
+  // When false (default) the ambient wave/sparkle only advance while the pointer
+  // is over the page or the tab regains focus. That keeps the canvas parked
+  // instead of repainting forever, which is what made PageSpeed report tens of
+  // seconds of main-thread work. Set true to restore the old always-on motion.
+  animateWhenIdle = false,
   intro = true,
   lightMode = false,
   opacity = 1,
@@ -348,6 +353,7 @@ const DotField = ({
     speed: Math.max(0, speed),
     interactive,
     holdToZoom,
+    animateWhenIdle,
     intro,
     light: lightMode,
     opacity: clamp(opacity, 0, 1),
@@ -530,7 +536,13 @@ const DotField = ({
         Math.abs(presenceTarget - lens.presence) > 0.002 ||
         Math.abs(zoomTarget - lens.zoom) > 0.002 ||
         (lens.presence > 0.002 && moving);
-      const animated = !reduced && s.speed > 0 && (s.wave > 0 || s.sparkle > 0);
+      // Ambient motion (wave/sparkle) advances time, so it must only run when
+      // there is a reason to animate. Previously `s.wave > 0` alone made this
+      // permanently true, so the loop never stopped — the canvas repainted
+      // forever and PageSpeed attributed tens of seconds of main-thread work to
+      // it. Now it requires the pointer to be engaged (or an explicit opt-in).
+      const engaged = s.animateWhenIdle || tracking;
+      const animated = !reduced && s.speed > 0 && engaged && (s.wave > 0 || s.sparkle > 0);
       const busy = focus < 1 || settling || animated;
       if (busy && visible && pageVisible) raf = requestAnimationFrame(frame);
     };
