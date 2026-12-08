@@ -8,6 +8,8 @@ import GlassSurface from "@/components/GlassSurface"
  * viewport with one visual language.
  */
 export function SiteFooter() {
+// Same reasoning as the nav: this is `position: fixed`, so avoid the SVG
+  // displacement path and use the plain frosted fallback.
   return (
     <GlassSurface
       width="auto"
@@ -16,7 +18,8 @@ export function SiteFooter() {
       blur={14}
       opacity={0.9}
       saturation={1.5}
-      backgroundOpacity={0.06}
+      backgroundOpacity={0.5}
+      refraction={false}
       className="shadow-lg"
     >
       <p className="px-4 py-2 text-xs text-foreground/70">

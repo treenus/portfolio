@@ -17,6 +17,12 @@ export function SiteNav() {
   const pathname = usePathname()
 
   return (
+// `refraction={false}` uses the plain frosted backing instead of the SVG
+    // displacement filter. The nav is `position: fixed`, so a refractive
+    // backdrop-filter would re-evaluate its feImage + 3x feDisplacementMap +
+    // feGaussianBlur chain on every scroll frame across the full viewport width.
+    // Lighthouse attributed ~16s of unlabelled main-thread work ("Other") on the
+    // homepage; two always-visible refractive surfaces were the main suspect.
     <GlassSurface
       width="auto"
       height="auto"
@@ -24,7 +30,8 @@ export function SiteNav() {
       blur={14}
       opacity={0.9}
       saturation={1.5}
-      backgroundOpacity={0.06}
+      backgroundOpacity={0.5}
+      refraction={false}
       className="shadow-lg"
     >
       <nav aria-label="Main navigation" className="flex items-center gap-1 px-1.5 py-0.5">

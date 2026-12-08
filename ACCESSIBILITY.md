@@ -166,3 +166,162 @@ pauses when the canvas scrolls out of view.
 4. Unused JS (~53 KiB) is likely a shadcn/base-ui dependency that is installed but
    unimported — worth pruning `@base-ui/react`, `class-variance-authority`,
    `cn`, `lucide-react` if nothing imports them.
+
+### 2026-12-08 (later still) — after hover-gated wave: TBT went *up*, "Other" ~16s
+
+Pushing the hover-gated wave did not help on desktop; TBT rose and Lighthouse
+still reported ~16s under **"Other"**, plus a network-dependency warning.
+
+**Measurement constraint (important).** Lighthouse cannot be run against
+`localhost` from PageSpeed Insights' website — their runner is a remote browser
+that cannot reach this machine. So the only production-side measurement path is
+the deployed Netlify URL, and local numbers only come from Chrome DevTools'
+Lighthouse panel or `npx lighthouse`. Any "what did the change do" comparison
+must be like-for-like on the same target.
+
+**Network dependency tree (deployed).** Maximum critical path latency 563ms:
+
+| request | latency | size | contents |
+| --- | --- | --- | --- |
+| `https://barslan.netlify.app` (document) | 322ms | 5.00 KiB | HTML |
+| `…/chunks/1_5bt8i9eada6.css` | **563ms** | 6.12 KiB | font-face + Tailwind core + `tw-animate-css` |
+| `…/chunks/080jard5buwv-.css` | 484ms | 1.49 KiB | `GlassSurface.css` |
+
+Two render-blocking stylesheets in series behind the HTML. The first CSS chunk
+costs more than the document itself. Inspected the rules after load: 93 rules in
+the first chunk, of which **57 are `@property` registrations** — the
+`--tw-animate-*` / `--tw-enter-*` / `--tw-exit-*` set from `tw-animate-css`.
+Only ~9 actual utility rules exist. `tw-animate-css` is imported in
+`globals.css` but **no `animate-in` / `fade-in` / `slide-in` / `zoom-in` class is
+used anywhere in the app**, so that whole block is unused bytes. Removing that
+`@import` would cut the larger of the two chunks roughly in half.
+
+That said: this is measured in hundreds of milliseconds. It is **not** the 16s.
+
+**Strongest remaining candidate: the SVG-displacement glass surfaces.**
+
+Counted on the deployed homepage DOM: **3 elements with a `backdrop-filter`**,
+**2 of them on the refractive SVG path**, and **9 `feDisplacementMap` nodes**
+(3 per surface). The filter graph per surface is
+`feImage → 3× feDisplacementMap → 2× feBlend → feGaussianBlur`, applied as a
+`backdrop-filter: url(#…)`.
+
+Why this fits "Other" better than anything else:
+
+- It is compositor/GPU work that Lighthouse cannot classify as script, style,
+  layout or render — exactly where unattributed time lands.
+- The nav bar is `position: fixed`. A backdrop filter on a fixed element has to
+  re-evaluate against the content scrolling behind it, plus the animated
+  `DotField` canvas underneath, on every frame.
+- Displacement filters are markedly more expensive than a plain blur.
+
+**Change made.** `components/site-nav.tsx` and `components/site-footer.tsx` now
+pass `refraction={false}`, moving both from `.glass-surface--svg` to
+`.glass-surface--fallback`: a single `backdrop-filter: blur(12px) saturate(…)`
+with no SVG filter graph. `backgroundOpacity` was raised 0.06 → 0.5 to
+compensate visually (the fallback's alpha formula is different from the SVG
+path's `--glass-frost`).
+
+Verified after the change:
+
+- All 3 surfaces report `.glass-surface--fallback`.
+- `getComputedStyle(...).backdropFilter` on each contains **no `url(...)`** — the
+  SVG filter is no longer referenced.
+- The 9 `feDisplacementMap` elements still exist in the DOM (React renders the
+  `<svg>` block unconditionally) but sit at `opacity: 0; z-index: -1` and are
+  unreferenced, so they are inert. If this proves out, the next cleanup is to
+  stop rendering that `<svg>` entirely in fallback mode.
+
+**Visual trade-off.** The nav and footer lose the refractive edge distortion and
+become a plain frosted blur. The content cards were already
+`refraction={false}`, so they are unchanged. If the distortion is wanted back in
+the nav, it can be restored per-surface — but that reintroduces the per-frame
+filter cost on a fixed element.
+
+**Not yet verified.** Whether this actually reduces "Other". Requires another
+deployed PageSpeed run, compared against the previous 16s figure.
+
+---
+
+### 2026-12-08 (final) — could not reproduce the 16s at all
+
+Ran controlled measurements against the deployed site in headless Chromium.
+This browser reports `document.visibilityState: "visible"` (unlike earlier
+attempts), and the WebGL renderer is
+`ANGLE (Apple, Metal Renderer, Apple M2)`, so the numbers below are real.
+
+**Method.** `PerformanceObserver` on `longtask` plus a 180-frame `rAF`
+delta collection, and separately CDP
+`Emulation.setCPUThrottlingRate(4)` with `Network.setCacheDisabled(true)` to
+mimic Lighthouse's mobile configuration.
+
+**Idle, homepage, uncached, 4x CPU, 1440x900:**
+
+| metric | value |
+| --- | --- |
+| long tasks (>50ms) | **0** |
+| total blocking time | **0 ms** |
+| median frame interval | 16.7 ms |
+| p95 frame interval | 17.7 ms |
+| max frame interval | 17.8 ms |
+
+Steady 60fps, no long tasks, no jank.
+
+**Idle, `/projects`** (20 accordion panels, 1 video, DotField): also **0 long
+tasks**, 16.7 ms median frame.
+
+**Cold load, homepage, cache disabled, 4x CPU, 15s observation window:**
+**0 long tasks, ~0 ms TBT**, 27 resources fetched.
+
+**Frame budget check.** The `DotField` canvas is `1440x900` CSS at `dpr: 1`,
+so the backing buffer is exactly 1440x900 (`ratio` resolves to `1`, well under
+`PIXEL_BUDGET`). It is **not** rendering at 2880x1800. GPU compositing of one
+1.3MP canvas at 60fps is normal and cheap.
+
+**Conclusion: the 16s "Other" figure is not reproducible from here.** Possible
+explanations, in order of likelihood:
+
+1. **Stale PageSpeed result.** PSI caches results per-URL for a while. If the
+   reported run predates the `refraction={false}` and `waveAmplitude` changes,
+   it is describing older code. Re-running the URL usually returns a fresh run;
+   use the API with `&strategy=desktop` or add a cache-busting `?v=` query.
+2. **Lighthouse's own `other` bucket is not the page's work.** The "Other" slice
+   in "Minimize main-thread work" is a residual — it absorbs the observer's own
+   overhead, style recalculation the trace cannot attribute, and
+   **GPU/compositor time that never appears on the main thread at all**. On
+   hardware without a real GPU, or with GPU rasterisation disabled, a
+   full-viewport WebGL canvas plus 3 `backdrop-filter` surfaces can be billed
+   to the browser process. Headless Chrome without GPU flags forces
+   SwiftShader software rasterisation, which is pathologically slow — this is a
+   plausible way to manufacture a huge "Other" number that no real user sees.
+3. **Mobile emulation differs from desktop.** The mobile preset throttles to
+   ~1.6 Mbps / 4x CPU and uses a small viewport; the desktop preset does
+   neither. If the 16s came from a desktop run on a low-GPU machine, the cause
+   may not be in our code at all.
+
+**What to do next.** Do not make further speculative changes. Instead, get one
+clean, attributable trace:
+
+- Re-run PageSpeed on the URL with a cache-buster, and note the exact timestamp
+  and whether it is mobile or desktop.
+- If it reproduces, open Chrome DevTools → Performance → record a page load with
+  4x CPU throttling, then read the **Main** track breakdown directly rather than
+  trusting the aggregate. The main track names every task. If the 16s is not
+  visible there, it is GPU/compositor time and the "Other" number is noise.
+- Only then decide whether `DotField` is worth disabling in low-power or
+  reduced-motion contexts.
+
+**Confirmed-real, small wins still on the table:**
+
+- Remove `@import "tw-animate-css"` from `globals.css` — ~57 unused `@property`
+  rules, roughly half of the 6.12 KiB first CSS chunk.
+- Prune unused deps (`@base-ui/react`, `class-variance-authority`, `cn`,
+  `lucide-react` if unimported) — the ~53 KiB unused-JS flag.
+- Check the `<link rel="preload" as="script" fetchPriority="low">` for
+  `310vm2bl3xxpt.js`; a low-priority *preload* is contradictory and Chrome warns
+  it (and the `headshotBA.jpg` and `24_h5xvlvpjtx.css` preloads) went unused.
+
+**Reverting the glass change is not required.** `refraction={false}` on fixed
+elements is defensible on general grounds (a `position: fixed` backdrop-filter
+with an SVG displacement graph genuinely re-evaluates on scroll) even though it
+did not move the metric. Keep it; it costs nothing measurable.
