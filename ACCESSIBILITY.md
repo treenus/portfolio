@@ -325,3 +325,61 @@ clean, attributable trace:
 elements is defensible on general grounds (a `position: fixed` backdrop-filter
 with an SVG displacement graph genuinely re-evaluates on scroll) even though it
 did not move the metric. Keep it; it costs nothing measurable.
+
+---
+
+### 2026-12-08 (reality check) — TBT is 7,590ms, and that is the number to hold
+
+User-reported run: **timestamp 1:11:25pm, Dec 8 2026**, TBT **~7,590ms**,
+"Other" ~**9,400ms**.
+
+So the trajectory is: **28,560ms → 7,590ms**, a ~73% reduction. The `Other`
+slice fell roughly in proportion (16s → 9.4s), which is consistent with the
+`waveAmplitude` fix being the real driver — the always-on animation was feeding
+the cost, and now it only feeds it while hovering.
+
+This also means the `refraction={false}` change likely contributed little or
+nothing, and the remaining 9.4s `Other` is the honest floor for this design.
+**7,590ms TBT is a workable landing point.** Further gains need a structural
+change (drop DotField, or drop backdrop-filter entirely), which is a visual
+decision, not a bug fix.
+
+### 2026-12-08 (applied) — dropped `tw-animate-css`
+
+Verified unused before removing:
+
+- No `animate-in`, `animate-out`, `fade-in`, `fade-out`, `slide-in`, `slide-out`,
+  `zoom-in`, `zoom-out`, `spin-in`, `accordion-up`, `accordion-down` class
+  appears anywhere in `app/`, `components/`, `hooks/` or `lib/`.
+- `globals.css` never references `--tw-enter-*`, `--tw-exit-*` or
+  `--tw-animation-*`.
+- The only `animate-` / easing matches in the codebase are JS string math inside
+  `DotField.jsx`, unrelated to Tailwind.
+
+Changes: removed `@import "tw-animate-css";` from `app/globals.css` and dropped
+`tw-animate-css` from `dependencies` in `package.json`. Requires
+`npm install` to reconcile the lockfile.
+
+Expected effect: the 6.12 KiB first CSS chunk loses ~57 of its 93 rules (the
+`@property` block was the bulk of it). Measured in hundreds of milliseconds —
+this is housekeeping, not a TBT fix.
+
+Left in place deliberately: `@import "shadcn/tailwind.css"`. It resolves to
+`node_modules/shadcn/dist/tailwind.css`, which contains only
+`accordion-down`/`accordion-up` keyframes and the `data-open`/`data-closed`
+variants. Unused too, but it is a few hundred bytes and removing it while
+`shadcn` is still a dependency invites confusion.
+
+Dep audit from the same check:
+
+| package | imported? | action |
+| --- | --- | --- |
+| `cn` | yes, via `lib/utils.ts` → `layout.tsx` | keep |
+| `tw-animate-css` | no | **removed** |
+| `@base-ui/react` | no | pending |
+| `class-variance-authority` | no | pending |
+| `lucide-react` | no (icons are hand-written inline SVG) | pending |
+
+The last three are candidates for the ~53 KiB unused-JS flag, but they were not
+removed here because that needs an `npm install` verify cycle to confirm nothing
+in the shadcn toolchain expects them.
