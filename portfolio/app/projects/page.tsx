@@ -30,7 +30,7 @@ const PROJECTS: Project[] = [
     year: "2026",
     yearISO: "2026",
     description:
-      "When I started at Modal, we had a paper sheet that had to be replaced daily, and our Chief of Staff Jen mentioned that it would be nice to have something more modern as an e-motor company; this is the result!",
+      "When I started at Modal, we had a paper sheet that had to be replaced daily, and our Chief of Staff Jen mentioned that it'd be nice to have a check-in tablet... so I did the logical thing and scoped it out. I met with the team to understand what we wanted to get from this, what kind of budget there was for the device, and that helped me form a pretty solid idea of what it'd look like. I designed the app in Android Studio, implemented it in Kotlin, emulated to see the font sizes and refine the design, and flashed the tablet! The app is now in use at Modal Motors, and it has been a great success. It's streamlined the check-in process, reduced the amount of paper waste, and improved the overall experience for our visitors.",
     photosLabel: "Before/After",
     photos: [
       { image: "/assets/IMG_2592.jpg", label: "Check-in Paper Sheet" },
@@ -44,7 +44,7 @@ const PROJECTS: Project[] = [
     year: "2025-26",
     yearISO: "2025-26",
     description:
-      "During my first stint at Modal, I spent some time using this machine, and found it had numerous shortcomings. I then formulated a plan to revitalize the machine with a modern controller and presented it to my leadership. This is the result!",
+      "This project involved converting a sometimes-functional D600 Pro 3D printer into a fully functional machine with a Duet6XD controller. The goal was to improve the printer's performance and reliability. Allowing for more complex, precise, and long-running prints since this printer encapsulates 600mm^3 of build volume. I designed and implemented a new hotend thermal solution, wiring harness, and mounting solution to bring it all together. While it isn't buttoned up nicely; it functions (better than before) and is a testament to the power of open-source hardware and software.",
     photosLabel: "Development Scrapbook:",
     photos: [
       { image: "/assets/movement/bot-photos/IMG_1880_2.jpg", label: "Factory Mainboard" },
@@ -67,7 +67,7 @@ const PROJECTS: Project[] = [
     company: "Modal Motors",
     year: "2026",
     yearISO: "2026",
-    description: "I was enlisted to assist in the development of a 'bridge controller' to enable our robot to perform pick-and-place tasks. I designed and implemented a STM32-based controller to interface with the robot and the EOAT's motor, enabling much faster cycling and precise control than the previous solution.",
+    description: "I was enlisted to assist in the development of a 'bridge controller' to enable our robot to perform pick-and-place tasks. I implemented a STM32-based controller to interface with the robot and the EOAT's motor, enabling much faster cycling and precise control than the previous solution. The STM32 essentially owns a faster clock than the robot's controller, allowing it to handle the EOAT's motor control and feedback at much higher speeds. The robot's controller is then able to send high-level commands to the STM32 (go/stop), which handles the low-level motor control and feedback. This allows for much faster cycling and precise control of the EOAT's motor, enabling our robot to perform pick-and-place tasks with ease.",
     photosLabel: "Miscellaneous photos of the controller and its components",
     photos: [
       { image: "/assets/movement/st-photos/IMG_2552.jpg", label: "STM dev board" },
