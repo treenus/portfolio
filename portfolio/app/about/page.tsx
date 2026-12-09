@@ -1,5 +1,42 @@
 /*Created by Burak Arslan in collaboration with deepseek 4.1 Flash */
 import GlassSurface from "@/components/GlassSurface"
+import { NewsCard, type NewsItem } from "@/components/news-card"
+
+/**
+ * Posts shown in the "In the News" accordion. Each row renders media only
+ * (`compact=1`) plus a link back to the original post.
+ *
+ * `embed` accepts any of:
+ *   - the whole `<iframe …>` snippet from LinkedIn's "Embed this post" dialog
+ *   - the embed URL on its own (any of `compact`, `collapsed`, `theme`)
+ *   - a share URL containing `urn:li:ugcPost:<id>`, `urn:li:share:<id>`, or
+ *     `-activity-<id>-`
+ *
+ * Every LinkedIn post below is portrait, which is why they read like phone
+ * screens. `aspect`/`maxHeight` control the media box so it stays a contained
+ * panel instead of a full-bleed column on desktop. Use `9 / 16` for vertical
+ * video and `4 / 5` for photos; leave them out to take the defaults.
+ *
+ * To add another post, append an object. The first row opens by default.
+ */
+const NEWS: readonly NewsItem[] = [
+  {
+    embed: "https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7533893197668794368",
+    title: "Ownership at Modal Motors (video)",
+    aspect: 9 / 16,
+  },
+  {
+    embed: "https://www.linkedin.com/embed/feed/update/urn:li:share:7505277641306894337",
+    title: "Engineering & robotics internship feature (photo)",
+    // Measured: LinkedIn renders this one at 1000x625, i.e. 16:10 landscape.
+    aspect: 16 / 10,
+  },
+  {
+    embed: "https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7494030944773926912",
+    title: "FANUC SR3iA pick & place milestone (video)",
+    aspect: 9 / 16,
+  },
+]
 
 export default function AboutPage() {
   return (
@@ -64,6 +101,21 @@ export default function AboutPage() {
           </div>
         </GlassSurface>
       </section>
+
+      {NEWS.length > 0 && (
+        <section aria-labelledby="news-heading" className="mt-12">
+          <h2
+            id="news-heading"
+            className="text-center font-heading text-2xl leading-tight font-bold tracking-tight sm:text-3xl"
+          >
+            In the News
+          </h2>
+
+          <div className="mt-6">
+            <NewsCard items={NEWS} />
+          </div>
+        </section>
+      )}
     </main>
   )
 }

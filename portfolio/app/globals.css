@@ -1,7 +1,6 @@
 /*Created by Burak Arslan in collaboration with Qwen 3.8 Max & Deepseek 4.1 Flash */
 
 @import "tailwindcss";
-@import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
