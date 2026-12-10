@@ -7,10 +7,14 @@ import { ScrollRing } from "@/components/scroll-ring"
 import { ThemeToggle } from "@/components/theme-toggle"
 
 const LINKS = [
-  { href: "#home", label: "Home" },
-  { href: "#about", label: "About" },
-  { href: "#projects", label: "Projects" },
-  { href: "#contact", label: "Contact" },
+  // Absolute `/#id` rather than bare `#id`: the nav also renders on the 404
+  // page, where none of these sections exist, so a fragment-only link would
+  // resolve to a missing element and appear to do nothing. Absolute hrefs
+  // navigate back to the one-page site first.
+  { href: "/#home", label: "Home" },
+  { href: "/#projects", label: "Projects" },
+  { href: "/#about", label: "About" },
+  { href: "/#contact", label: "Contact" },
 ] as const
 
 export function SiteNav() {
@@ -83,7 +87,7 @@ export function SiteNav() {
           {LINKS.map(({ href, label }) => {
             // Scroll-spy decides the active pill, so the indicator tracks where
             // the reader is rather than what they last clicked.
-            const isActive = href === `#${active}`
+            const isActive = href === `/#${active}`
 
             return (
               <li key={href}>

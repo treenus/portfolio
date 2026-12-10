@@ -10,6 +10,11 @@ import { ProjectsSection } from "@/components/sections/projects-section"
  * Section ids double as the nav's anchor targets. `#home` is the top of the
  * document, so the Home nav item scrolls to it rather than back to `#`.
  *
+ * Order puts Projects immediately after the welcome card — the work is the point
+ * of the site — with About and Contact grouped at the end as the closing pair.
+ * The nav lists them in document order so the scroll-spy indicator and the
+ * reading order agree.
+ *
  * Max width is applied per section rather than on a shared wrapper because
  * Projects is wider (`max-w-4xl`) than Home and Contact (`max-w-3xl`).
  */
@@ -22,15 +27,15 @@ export default function Page() {
         </div>
       </Section>
 
-      <Section id="about" labelledBy="about-heading">
-        <div className="mx-auto w-full max-w-4xl">
-          <AboutSection />
-        </div>
-      </Section>
-
       <Section id="projects" labelledBy="projects-heading">
         <div className="mx-auto w-full max-w-4xl">
           <ProjectsSection />
+        </div>
+      </Section>
+
+      <Section id="about" labelledBy="about-heading">
+        <div className="mx-auto w-full max-w-4xl">
+          <AboutSection />
         </div>
       </Section>
 

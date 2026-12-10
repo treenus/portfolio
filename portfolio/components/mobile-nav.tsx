@@ -8,8 +8,8 @@ import { ThemeToggle } from "@/components/theme-toggle"
 
 const LINKS = [
   { id: "home", label: "Home" },
-  { id: "about", label: "About" },
   { id: "projects", label: "Projects" },
+  { id: "about", label: "About" },
   { id: "contact", label: "Contact" },
 ] as const
 
@@ -114,11 +114,17 @@ export function MobileNav() {
           ring trace 44×44 while the glass painted 44×60, so the trace sat inside
           the real edge and read as a circle instead of following the button.
           A shrink-to-fit `relative` wrapper measures the surface's own box. */}
+      {/* One continuous glass surface holding the trigger *and* the menu, so the
+          panel reads as the button expanding rather than a detached card
+          floating below it. The surface is 44px square when closed and grows to
+          fit the open menu; `overflow-hidden` keeps the menu content from
+          spilling while the height animates.
+
+          Animating `grid-template-rows: 0fr -> 1fr` for the same reason as the
+          news accordion: it transitions to a content-derived height, which
+          `height: auto` cannot, and a `max-height` guess would either clip the
+          menu or finish the ease early. */}
       <div className="relative">
-        {/* `trail={1.3}` rather than the desktop comet length: a small square has
-            so little perimeter that a 30% smear reads as a short stray line. At
-            1.3 the ring wraps slightly past a full lap, so it is completely lit
-            by the time the page bottom is reached. */}
         <ScrollRing cornerRadius={18} layers={1} trail={1.3} />
         <GlassSurface
           width="auto"
@@ -133,70 +139,87 @@ export function MobileNav() {
           backgroundOpacity={0.06}
           className="shadow-lg"
         >
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={panelId}
-            aria-label={open ? "Close navigation menu" : "Open navigation menu"}
-            onClick={() => setOpen((v) => !v)}
-            className="flex size-11 items-center justify-center rounded-[18px] text-foreground/80 transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          <div
+            className={[
+              // The surface is the button when closed and the whole menu when
+              // open, so BOTH axes have to morph. Width is transitioned
+              // alongside the row height; `w-11` is the button's own 44px, which
+              // GlassSurface's 8px content padding turns into the 60px square
+              // the ring already traced.
+              "flex flex-col items-end transition-[width] duration-[600ms] ease-out",
+              "motion-reduce:duration-0 motion-reduce:ease-linear",
+              open ? "w-52" : "w-11",
+            ].join(" ")}
           >
-            <HamburgerIcon open={open} />
-          </button>
-        </GlassSurface>
-      </div>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={panelId}
+              aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+              onClick={() => setOpen((v) => !v)}
+              className="flex size-11 items-center justify-center rounded-[18px] text-foreground/80 transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <HamburgerIcon open={open} />
+            </button>
 
-      {/* Absolutely positioned so opening the menu does not push the page
-          down — the trigger must not move under the user's thumb. */}
-      <div
-        id={panelId}
-        hidden={!open}
-        className="absolute top-full right-0 mt-2 w-52 origin-top-right"
-      >
-        <GlassSurface
-          width="100%"
-          height="auto"
-          borderRadius={18}
-          blur={14}
-          opacity={0.9}
-          saturation={1.5}
-          refraction
-          backgroundOpacity={0.06}
-          className="shadow-lg"
-        >
-          <nav aria-label="Sections" className="w-full p-1.5">
-            <ul className="flex flex-col">
-              {LINKS.map(({ id, label }) => {
-                const current = id === active
+            <div
+              id={panelId}
+              // `inert` keeps the collapsed menu's links and theme toggle out of
+              // the tab order without unmounting them, since the panel stays
+              // rendered for the height animation.
+              inert={!open}
+              className={[
+                "grid w-full transition-[grid-template-rows] duration-[600ms] ease-out",
+                "motion-reduce:duration-0 motion-reduce:ease-linear",
+                open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+              ].join(" ")}
+            >
+              <div className="overflow-hidden">
+                {/* Fixed width so labels do not re-wrap while the column is
+                    still narrow — the parent clips the overflow instead. */}
+                <nav aria-label="Sections" className="w-52 p-1.5 pt-0">
+                  <ul className="flex flex-col">
+                    {LINKS.map(({ id, label }) => {
+                      const current = id === active
 
-                return (
-                  <li key={id}>
-                    <a
-                      href={`#${id}`}
-                      // `location` is the ARIA value for an in-page anchor.
-                      aria-current={current ? "location" : undefined}
-                      onClick={() => setOpen(false)}
-                      className={[
-                        "flex items-center justify-between rounded-[13px] px-3 py-2.5 text-sm transition-colors",
-                        "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                        current
-                          ? "bg-foreground/10 font-medium text-foreground"
-                          : "text-foreground/75 hover:bg-foreground/5 hover:text-foreground",
-                      ].join(" ")}
-                    >
-                      {label}
-                      {current && <span aria-hidden="true" className="text-[0.6rem]">&#9679;</span>}
-                    </a>
-                  </li>
-                )
-              })}
-            </ul>
+                      return (
+                        <li key={id}>
+                          <a
+                            // Absolute `/#id` so the link works from the 404
+                            // page too, where these sections do not exist and a
+                            // fragment-only link would silently do nothing.
+                            href={`/#${id}`}
+                            // `location` is the ARIA value for an in-page anchor.
+                            aria-current={current ? "location" : undefined}
+                            onClick={() => setOpen(false)}
+                            className={[
+                              "flex items-center justify-between rounded-[13px] px-3 py-2.5 text-sm transition-colors",
+                              "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                              current
+                                ? "bg-foreground/10 font-medium text-foreground"
+                                : "text-foreground/75 hover:bg-foreground/5 hover:text-foreground",
+                            ].join(" ")}
+                          >
+                            {label}
+                            {current && (
+                              <span aria-hidden="true" className="text-[0.6rem]">
+                                &#9679;
+                              </span>
+                            )}
+                          </a>
+                        </li>
+                      )
+                    })}
+                  </ul>
 
-            <div className="mt-1.5 flex items-center justify-between border-t border-foreground/10 px-2 pt-1.5">
-              <span className="text-xs text-foreground/50">Theme</span>
-              <ThemeToggle />
+                  <div className="mt-1.5 flex items-center justify-between border-t border-foreground/10 px-2 pt-1.5">
+                    <span className="text-xs text-foreground/50">Theme</span>
+                    <ThemeToggle />
+                  </div>
+                </nav>
+              </div>
             </div>
-          </nav>
+          </div>
         </GlassSurface>
       </div>
     </div>
