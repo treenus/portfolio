@@ -53,6 +53,32 @@
     --foreground: oklch(0.145 0 0);
     /* Legacy --backsplash-color from the original Wada Sanzo No. 276 palette */
     --backsplash: #f6f7a3;
+    /* Scroll-ring light. The ring reads as a light source travelling the nav
+       pill's edge, so it needs to sit *against* its background: a deep warm ink
+       on the pale eggshell, and a near-white on the dark field. Values are
+       per-theme because a single colour cannot read as "light" in both.
+
+       Four explicit steps rather than one colour with per-layer `opacity`.
+       Stacking alpha multiplicatively made the faint outer steps vanish on the
+       light background (4.5% of a dark ink over pale eggshell is invisible) while
+       the same maths still read on the dark field, so the two themes resolved to
+       two visible shades and three respectively. Naming each step keeps the
+       falloff perceptually equal in both themes, which is the point — the ring
+       should look like the same object either way.
+
+       `--ring-1` is a *lighter* shade of the same hue as the trail, mirroring how
+       the dark theme uses a near-white core over a pink trail. A light core reads
+       as the bright centre of the light rather than as a separate colour, and it
+       keeps the two themes behaving the same way: core lightest, trail darker,
+       bloom faintest. It is not white — white on pale eggshell has no contrast,
+       which is what made the head vanish before. */
+    --ring-1: color-mix(in oklab, #d8607a 100%, transparent); /* core, the light itself */
+    /* Light-mode alphas run higher than dark-mode's for the same nominal step:
+       a dark tint over pale eggshell loses perceptual weight faster than a light
+       tint over near-black does. */
+    --ring-2: color-mix(in oklab, #7a0f22 92%, transparent); /* inner halo */
+    --ring-3: color-mix(in oklab, #7a0f22 52%, transparent); /* mid trail */
+    --ring-4: color-mix(in oklab, #7a0f22 26%, transparent); /* outer bloom */
     --card: oklch(1 0 0);
     --card-foreground: oklch(0.145 0 0);
     --popover: oklch(1 0 0);
@@ -88,6 +114,14 @@
 .dark {
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
+    /* Inverted for the dark field: a near-white core with a wide, faint bloom.
+       Same role as the light-mode steps, opposite direction. The percentages are
+       tuned so each step stays visible against the dark background — white needs
+       a lower alpha than a dark ink does to read at the same prominence. */
+    --ring-1: color-mix(in oklab, #fff5f7 100%, transparent);
+    --ring-2: color-mix(in oklab, #ff9ffc 78%, transparent);
+    --ring-3: color-mix(in oklab, #ff9ffc 38%, transparent);
+    --ring-4: color-mix(in oklab, #ff9ffc 17%, transparent);
     --card: oklch(0.205 0 0);
     --card-foreground: oklch(0.985 0 0);
     --popover: oklch(0.205 0 0);

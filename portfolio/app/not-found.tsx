@@ -33,7 +33,7 @@ export default function NotFound() {
             <p>You may have mistyped the URL, or the page has been moved by the Beast.</p>
             <p>
               <Link
-                href="/"
+                href="/#home"
                 className="font-medium text-foreground underline decoration-from-font underline-offset-4 transition-opacity hover:opacity-70"
               >
                 Go back to the homepage?

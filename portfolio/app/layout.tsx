@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { SiteBackground } from "@/components/site-background"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteNav } from "@/components/site-nav"
+import { MobileNav } from "@/components/mobile-nav"
 import { cn } from "@/lib/utils";
 
 // Without a metadata export Next emits no <title> at all, which fails
@@ -48,11 +49,22 @@ export default function RootLayout({
       <body className="relative min-h-svh">
         <SiteBackground />
         <ThemeProvider>
-          <header className="fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-4">
-            <SiteNav />
+          <header className="fixed inset-x-0 top-0 z-50 px-4 pt-4">
+            {/* Desktop: the pill, centred. Mobile: a single glass square, pushed to
+                the right edge. `sm` is the breakpoint because that is where the
+                four labels plus the theme toggle stop fitting. */}
+            <div className="hidden justify-center sm:flex">
+              <SiteNav />
+            </div>
+            <div className="flex justify-end sm:hidden">
+              <MobileNav />
+            </div>
           </header>
           <div className="relative z-10">{children}</div>
-          <div className="fixed bottom-4 left-4 z-50">
+          {/* The footer is in normal flow at the end of the document rather than
+              pinned to the viewport. On a one-page site a `fixed` footer would
+              float over every section and never scroll away. */}
+          <div className="relative z-10 flex justify-start px-4 pb-4">
             <SiteFooter />
           </div>
         </ThemeProvider>
