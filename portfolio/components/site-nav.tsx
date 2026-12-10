@@ -1,20 +1,29 @@
 "use client"
 
-import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { useEffect, useState } from "react"
 
 import GlassSurface from "@/components/GlassSurface"
 import { ThemeToggle } from "@/components/theme-toggle"
 
 const LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/about", label: "About" },
-  { href: "/projects", label: "Projects" },
-  { href: "/contact", label: "Contact" },
+  { href: "#home", label: "Home" },
+  { href: "#about", label: "About" },
+  { href: "#projects", label: "Projects" },
+  { href: "#contact", label: "Contact" },
 ] as const
 
 export function SiteNav() {
-  const pathname = usePathname()
+  // Tracks the URL hash so the active pill reflects the last jump. A proper
+  // scroll-spy (IntersectionObserver over the sections) comes in a later pass;
+  // this keeps stage 1 honest without pretending to know the scroll position.
+  const [hash, setHash] = useState("home")
+
+  useEffect(() => {
+    const sync = () => setHash(window.location.hash.replace("#", "") || "home")
+    sync()
+    window.addEventListener("hashchange", sync)
+    return () => window.removeEventListener("hashchange", sync)
+  }, [])
 
   return (
     <GlassSurface
@@ -38,13 +47,19 @@ export function SiteNav() {
       <nav aria-label="Main navigation" className="flex items-center gap-1 px-1.5 py-0.5">
         <ul className="flex items-center gap-0.5">
           {LINKS.map(({ href, label }) => {
-            const active = pathname === href
+            // The nav now jumps within one page. Until the scroll-spy lands in a
+            // later pass, the active pill tracks the URL hash rather than the
+            // scroll position, so it stays honest about what was last clicked
+            // instead of guessing.
+            const active = href === `#${hash}`
 
             return (
               <li key={href}>
-                <Link
+                <a
                   href={href}
-                  aria-current={active ? "page" : undefined}
+                  // `location` is the ARIA value for an in-page anchor;
+                  // `page` would claim each nav item is a separate document.
+                  aria-current={active ? "location" : undefined}
                   className={[
                     "inline-flex items-center rounded-full px-3.5 py-2 text-sm transition-colors",
                     "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
@@ -54,7 +69,7 @@ export function SiteNav() {
                   ].join(" ")}
                 >
                   {label}
-                </Link>
+                </a>
               </li>
             )
           })}

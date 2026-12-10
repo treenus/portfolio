@@ -43,7 +43,10 @@ export default function RootLayout({
             <SiteNav />
           </header>
           <div className="relative z-10">{children}</div>
-          <div className="fixed bottom-4 left-4 z-50">
+          {/* The footer is in normal flow at the end of the document rather than
+              pinned to the viewport. On a one-page site a `fixed` footer would
+              float over every section and never scroll away. */}
+          <div className="relative z-10 flex justify-start px-4 pb-4">
             <SiteFooter />
           </div>
         </ThemeProvider>

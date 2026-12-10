@@ -1,49 +1,44 @@
-import Link from "next/link"
+import { Section } from "@/components/section"
+import { AboutSection } from "@/components/sections/about-section"
+import { ContactSection } from "@/components/sections/contact-section"
+import { HomeSection } from "@/components/sections/home-section"
+import { ProjectsSection } from "@/components/sections/projects-section"
 
-import GlassSurface from "@/components/GlassSurface"
-
+/**
+ * The whole site as one scrolling page.
+ *
+ * Section ids double as the nav's anchor targets. `#home` is the top of the
+ * document, so the Home nav item scrolls to it rather than back to `#`.
+ *
+ * Max width is applied per section rather than on a shared wrapper because
+ * Projects is wider (`max-w-4xl`) than Home and Contact (`max-w-3xl`).
+ */
 export default function Page() {
   return (
-    <main className="mx-auto flex min-h-svh max-w-3xl flex-col justify-center px-6 pt-28 pb-24">
-      <section aria-labelledby="home-heading">
-        <h1
-          id="home-heading"
-          className="text-center font-heading text-4xl leading-tight font-bold tracking-tight text-balance sm:text-5xl"
-        >
-          Welcome to Portfolio 2.0!
-        </h1>
+    <main>
+      <Section id="home" labelledBy="home-heading">
+        <div className="mx-auto w-full max-w-3xl">
+          <HomeSection />
+        </div>
+      </Section>
 
-        {/* `refraction={false}` switches GlassSurface to its frosted backing so the
-            dot field cannot compete with the body copy for legibility. */}
-        <GlassSurface
-          width="100%"
-          height="auto"
-          borderRadius={24}
-          refraction={false}
-          backgroundOpacity={0.9}
-          saturation={1.2}
-          className="mt-8"
-        >
-          <div className="space-y-6 p-6 text-center text-base/snug text-foreground/80">
-            <p>Somewhat accomplished SWE with a passion for creating innovative solutions.</p>
-            <p>Explore my projects, learn about my journey, and feel free to reach out!</p>
-            <p>
-              I&apos;m most interested in small form-factor products and embedded systems, often
-              utilizing 3D printing and IoT technologies to bring ideas to reality.
-            </p>
-            <p>
-              Check out my{" "}
-              <Link
-                href="/projects"
-                className="font-medium text-foreground underline decoration-from-font underline-offset-4 transition-opacity hover:opacity-70"
-              >
-                projects
-              </Link>{" "}
-              for some pretty pictures!
-            </p>
-          </div>
-        </GlassSurface>
-      </section>
+      <Section id="about" labelledBy="about-heading">
+        <div className="mx-auto w-full max-w-4xl">
+          <AboutSection />
+        </div>
+      </Section>
+
+      <Section id="projects" labelledBy="projects-heading">
+        <div className="mx-auto w-full max-w-4xl">
+          <ProjectsSection />
+        </div>
+      </Section>
+
+      <Section id="contact" labelledBy="contact-heading">
+        <div className="mx-auto w-full max-w-3xl">
+          <ContactSection />
+        </div>
+      </Section>
     </main>
   )
 }
