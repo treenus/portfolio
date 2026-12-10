@@ -30,8 +30,15 @@ export function SiteNav() {
       blur={14}
       opacity={0.9}
       saturation={1.5}
-      backgroundOpacity={0.5}
-      refraction={false}
+      // Clear glass, not the frosted fallback. `refraction` defaults to `true`,
+      // but it is stated here so the intent survives future edits — dropping it
+      // silently switches the surface to `--fallback`, which reads as a blurry
+      // white blob instead of a refractive pane.
+      refraction
+      // Matches the frost value the refractive path was tuned against. The
+      // fallback path derives its alpha differently, so raising this makes a
+      // reverted-to-fallback nav look wrong in a way that is easy to spot.
+      backgroundOpacity={0.06}
       className="shadow-lg"
     >
       <nav aria-label="Main navigation" className="flex items-center gap-1 px-1.5 py-0.5">

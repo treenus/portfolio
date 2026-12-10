@@ -18,8 +18,10 @@ export function SiteFooter() {
       blur={14}
       opacity={0.9}
       saturation={1.5}
-      backgroundOpacity={0.5}
-      refraction={false}
+      // See `site-nav.tsx`: refraction is stated explicitly so neither surface
+      // can drift back to the frosted fallback unnoticed.
+      refraction
+      backgroundOpacity={0.06}
       className="shadow-lg"
     >
       <p className="px-4 py-2 text-xs text-foreground/70">

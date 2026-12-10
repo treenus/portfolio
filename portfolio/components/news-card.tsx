@@ -117,7 +117,10 @@ export type NewsItem = {
  *    overflow its cap and cannot be clipped.
  */
 export function NewsCard({ items }: { items: readonly NewsItem[] }) {
-  const [open, setOpen] = useState<number | null>(0)
+  // Every row starts collapsed. The list only gets longer over time, so opening
+  // a post by default would push the rest of the card further down the page and
+  // make it harder to scan.
+  const [open, setOpen] = useState<number | null>(null)
   // Index of the row that is currently collapsing. The frame is kept mounted
   // while it animates shut — unmounting immediately would leave an empty white
   // panel sliding out of view.
