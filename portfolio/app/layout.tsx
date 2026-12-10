@@ -11,10 +11,52 @@ import { cn } from "@/lib/utils";
 
 // Without a metadata export Next emits no <title> at all, which fails
 // Lighthouse's "document does not have a title" accessibility audit.
+//
+// `metadataBase` is what lets the relative image paths below resolve to absolute
+// URLs. Crawlers reject relative `og:image` values, so without it the share card
+// would silently not render.
+const SITE_URL = "https://barslan.netlify.app"
+const SITE_NAME = "Burak Arslan"
+const SITE_TITLE = "Burak Arslan — Software Engineer"
+const SITE_DESCRIPTION =
+  "Portfolio of Burak Arslan, a software engineer working on mobile apps, embedded systems, and IoT — with a focus on small form-factor products built with 3D printing and microcontrollers."
+
 export const metadata: Metadata = {
-  title: "burak arslan portfolio website",
-  description:
-    "Portfolio of Burak Arslan, a software engineer focused on mobile development, embedded systems, and IoT.",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  // The whole site is one document; every legacy route redirects to a fragment
+  // of this page, so there is nothing else to index and nothing to canonicalise
+  // against.
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    locale: "en_US",
+  },
+  twitter: {
+    // `summary_large_image` rather than `summary`: the generated card is 1200x630,
+    // and the small variant would crop it to a square and lose the monogram's
+    // proportions.
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  // Let crawlers index and follow; there is no auth wall or duplicate content to
+  // withhold.
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true },
+  },
 }
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'})

@@ -383,3 +383,85 @@ Dep audit from the same check:
 The last three are candidates for the ~53 KiB unused-JS flag, but they were not
 removed here because that needs an `npm install` verify cycle to confirm nothing
 in the shadcn toolchain expects them.
+
+---
+
+### 2026-12-10 — Lighthouse accessibility regression: one opacity step
+
+**Symptom.** After the merge, desktop Lighthouse dropped ~3 points on
+accessibility with a single audit: *"Background and foreground colors do not have
+a sufficient contrast ratio."* The failing elements were the four project
+`Year:` labels — `<p class="text-xs text-foreground/50">` — plus their `<time>`
+children.
+
+**It looked like a false positive because the colours had not changed.** That part
+is true: `--foreground` and the `/50` modifier were identical to the previous
+pass. What changed was the *backdrop*.
+
+#### Why the same colour started failing
+
+`text-foreground/50` at `text-xs` is 12px, so WCAG treats it as normal body text
+requiring **4.5:1**. Opacity does not lower the contrast on its own — it lowers
+the *effective* colour, because 50% ink is composited onto whatever is behind it.
+The backdrop is now a stack:
+
+```
+body            #f6f7a3   (eggshell)
+ └ card surface  white @ 6%   →  ≈ #f8f9b9
+   └ dot canvas  sparse darker dots
+     └ /50 ink   #0a0a0a @ 50%  →  ≈ #81817a
+```
+
+The dot-field canvas sits behind the translucent cards, and the darker dots pull
+the effective background down. Measured against the composited card backdrop:
+
+| Mode | Backdrop | `/50` | `/60` |
+| --- | --- | --- | --- |
+| Light | `#f8f9b9` | **3.63:1** ✗ | **5.09:1** ✓ |
+| Dark | `#121212` | 5.15:1 ✓ | 6.91:1 ✓ |
+
+So the failure was real, and light-mode only. Dark mode was never affected, which
+is why the same markup passed before the dot backdrop became visible behind the
+cards.
+
+#### Fix
+
+`text-foreground/50` → `text-foreground/60`, nothing else:
+
+- `components/sections/projects-section.tsx` — the `Year:` label
+- `components/mobile-nav.tsx` — the `Theme` label in the mobile menu footer, same
+  `text-xs` + `/50` combination, same failure colour. It does not appear in a
+  desktop report, but it would have failed on mobile.
+
+One step of opacity was enough. `/60` also clears 4.5:1 while a `/55`-equivalent
+would have landed at roughly 4.3:1 — not worth the margin.
+
+#### Verification
+
+Walked every text node in the document, composited each against its nearest
+opaque ancestor and the body, and compared against the correct threshold for its
+size and weight:
+
+```
+light mode  →  0 failures
+dark  mode  →  0 failures
+```
+
+The `/50` step is now used nowhere. Remaining opacity steps all pass: `/60`
+(5.09:1 light), `/70` (7.28:1), `/80` (10.51:1).
+
+#### Related, deliberately left alone
+
+`app/not-found.tsx` renders the large `404` numeral at `text-foreground/25`
+(measured 1.76:1 light / 2.18:1 dark). It is `aria-hidden="true"` and purely
+decorative, so Lighthouse correctly does not flag it — the audit ignores
+`aria-hidden` nodes. Do not "fix" it: raising the opacity would turn an
+intentional watermark into competing foreground text.
+
+#### Note on the numbers
+
+The audit numbers above come from a canvas-based compositing check of the real
+computed styles, not from sampling a screenshot. Screenshot sampling is
+unreliable here because the dot-field canvas is animated and sparse — a sample
+can land on a dot or between dots and shift the measured background by several
+percent. The composited-model numbers are the ones to quote if asked.

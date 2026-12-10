@@ -113,7 +113,11 @@ export function ProjectsSection() {
                   {project.title}
                 </h3>
                 <p className="text-sm text-foreground/70">At: {project.company}</p>
-                <p className="text-xs text-foreground/50">
+                {/* `/60`, not `/50`: at 12px this is small text needing 4.5:1,
+                    and 50% ink over the pale eggshell backdrop measures 3.61:1
+                    in light mode (dark mode was already 5.11:1). The darker
+                    dots behind the cards are what tipped it under. */}
+                <p className="text-xs text-foreground/60">
                   Year: <time dateTime={project.yearISO}>{project.year}</time>
                 </p>
               </header>

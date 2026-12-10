@@ -213,7 +213,9 @@ export function MobileNav() {
                   </ul>
 
                   <div className="mt-1.5 flex items-center justify-between border-t border-foreground/10 px-2 pt-1.5">
-                    <span className="text-xs text-foreground/50">Theme</span>
+                    {/* `/60` for the same reason as the project year labels:
+                        50% ink at 12px is 3.6:1 on the light backdrop. */}
+                    <span className="text-xs text-foreground/60">Theme</span>
                     <ThemeToggle />
                   </div>
                 </nav>
