@@ -91,7 +91,13 @@ export default function RootLayout({
       <body className="relative min-h-svh">
         <SiteBackground />
         <ThemeProvider>
-          <header className="fixed inset-x-0 top-0 z-50 px-4 pt-4">
+          {/* `px-6` rather than `px-4`, so the mobile nav square shares the same
+              inset as the cards (which sit in `px-6` sections). At `px-4` the
+              button was 16px from the edge against the cards' 24px, so it never
+              quite lined up with the cards it scrolled over.
+
+              The desktop pill is centred, so this does not move it. */}
+          <header className="fixed inset-x-0 top-0 z-50 px-6 pt-4">
             {/* Desktop: the pill, centred. Mobile: a single glass square, pushed to
                 the right edge. `sm` is the breakpoint because that is where the
                 four labels plus the theme toggle stop fitting. */}

@@ -152,7 +152,17 @@ export function NewsCard({ items }: { items: readonly NewsItem[] }) {
       backgroundOpacity={0.9}
       saturation={1.2}
     >
-      <ul className="w-full divide-y divide-foreground/10">
+      {/* No `divide-y` here. The row highlight is a 16px-radius rounded rect that
+          is inset by the button's `px-5`, so a full-width border spans wider than
+          the highlight and pokes past its rounded corners — which reads as the box
+          being disjointed rather than as one list.
+
+          The separator is therefore drawn per-row as an absolutely positioned
+          rule matching the highlight's flat span exactly. That span starts one
+          corner radius in from the highlight's own edge, and the highlight is
+          inset by the content wrapper's 8px, so the rule needs 8 + 16 = 24px of
+          inset from the card edge — `inset-x-4` inside this content box. */}
+      <ul className="w-full">
         {items.map((item, index) => {
           const parsed = parseLinkedInEmbed(item.embed)
           const expanded = open === index
@@ -162,7 +172,13 @@ export function NewsCard({ items }: { items: readonly NewsItem[] }) {
           const maxHeight = item.maxHeight ?? 560
 
           return (
-            <li key={item.embed}>
+            <li key={item.embed} className="relative">
+              {index > 0 && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-4 top-0 border-t border-foreground/10"
+                />
+              )}
               <h3>
                 <button
                   type="button"
