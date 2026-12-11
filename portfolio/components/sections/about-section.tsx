@@ -88,6 +88,8 @@ export function AboutSection() {
       </SectionCard>
 
       {NEWS.length > 0 && (
+        // Equal 48px above and below the heading, so "In the News" sits centred
+        // between the two cards it belongs to rather than hugging the lower one.
         <div className="mt-12">
           <h2
             id="news-heading"
@@ -96,7 +98,7 @@ export function AboutSection() {
             In the News
           </h2>
 
-          <div className="mt-6">
+          <div className="mt-12">
             <NewsCard items={NEWS} />
           </div>
         </div>

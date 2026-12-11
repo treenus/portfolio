@@ -21,8 +21,13 @@ import { ProjectsSection } from "@/components/sections/projects-section"
 export default function Page() {
   return (
     <main>
-      <Section id="home" labelledBy="home-heading">
-        <div className="mx-auto w-full max-w-3xl">
+      <Section id="home" labelledBy="home-heading" variant="hero">
+        {/* `flex flex-1 flex-col` so this width wrapper participates in the hero's
+            column layout. Without it the wrapper is a plain block, the heading's
+            `flex-1` has no flex parent to grow inside, and the heading collapses
+            to the top of the viewport instead of centring in the space above the
+            card. */}
+        <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col">
           <HomeSection />
         </div>
       </Section>
@@ -39,7 +44,7 @@ export default function Page() {
         </div>
       </Section>
 
-      <Section id="contact" labelledBy="contact-heading">
+      <Section id="contact" labelledBy="contact-heading" variant="own">
         <div className="mx-auto w-full max-w-3xl">
           <ContactSection />
         </div>

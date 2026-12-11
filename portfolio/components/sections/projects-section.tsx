@@ -102,11 +102,16 @@ const PROJECTS: Project[] = [
 export function ProjectsSection() {
   return (
     <>
-      <SectionHeading id="projects-heading">Projects Showcase</SectionHeading>
+      <SectionHeading id="projects-heading">Projects</SectionHeading>
 
+      {/* The wrapper supplies the 32px gap below the heading; the cards
+          themselves carry no top margin, so `gap-8` alone spaces them. Letting
+          SectionCard keep its default `mt-8` would stack on top of this and
+          double the heading gap to 64px — the one interval on the page that
+          would not match the rest. */}
       <div className="mt-8 flex flex-col gap-8">
         {PROJECTS.map((project) => (
-          <SectionCard key={project.title}>
+          <SectionCard key={project.title} className="">
             <article className="w-full p-6 text-center text-base/snug text-foreground/80">
               <header className="space-y-1">
                 <h3 className="font-heading text-2xl font-bold tracking-tight text-foreground">

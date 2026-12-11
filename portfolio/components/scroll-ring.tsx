@@ -6,6 +6,40 @@ import { useEffect, useId, useMemo, useRef, useState } from "react"
 const INSET = 1
 
 /**
+ * Stroke widths, measured so the head can be sized against them rather than
+ * against a magic number.
+ *
+ * `HEAD_W` is derived from `CORE_W`, and that relationship is the point. The
+ * head used to be a fixed 22px regardless of the ring it sat on. That happened
+ * to equal the wide trail stroke on the desktop pill, but the mobile hamburger
+ * asks for `layers={1}` — which hides the trail and draws only the 2.2px core.
+ * The head was therefore ten times the width of the line it was travelling
+ * along, which is what read as a laser pointer rather than the lit end of a
+ * ribbon.
+ */
+const CORE_W = 2.2
+const TRAIL_W = 22
+const SOFT_W = 11
+const MID_W = 4.5
+
+/**
+ * Head radius. The head's *diameter* equals the core stroke width, so the light
+ * is exactly as wide as the crisp line it terminates.
+ *
+ * The bug this replaces: the head was a fixed 22px regardless of the ring. That
+ * coincidentally equalled the desktop trail stroke — but that stroke is a faint
+ * bloom (`--ring-4` at 26% alpha), while the head's own circles are solid, so it
+ * still read as a dot sitting on the ribbon. On mobile it was worse: `layers={1}`
+ * hides the trail entirely, leaving only the 2.2px core, so the head was ten
+ * times the width of its own line. That is the laser-pointer look.
+ *
+ * The 22px / 11px strokes are bloom, not line: they are what makes the edge glow.
+ * The thing the eye reads as "the trail" is the core, so the head is matched to
+ * that and inherits its proportions at every layer count.
+ */
+const HEAD_W = CORE_W / 2
+
+/**
  * How much of the traced edge stays lit behind the head, as a fraction of the
  * full perimeter — the length of the smear, not a progress readout that grows
  * from zero.
@@ -262,15 +296,13 @@ export function ScrollRing({
 
       <g transform={`translate(${INSET} ${INSET})`}>
         {/* Four stacked strokes. Widths step down as brightness steps up, which
-            is what reads as a bloom without a per-frame `blur()`. The widest are
-            large enough to survive the pill's refractive edge, which was
-            swallowing the original 6px trail. */}
+            is what reads as a bloom without a per-frame `blur()`. */}
         <path
           ref={trailRef}
           d={d}
           fill="none"
           stroke="var(--ring-4)"
-          strokeWidth={22}
+          strokeWidth={TRAIL_W}
           strokeLinecap="round"
           visibility={showTrail ? undefined : "hidden"}
         />
@@ -279,7 +311,7 @@ export function ScrollRing({
           d={d}
           fill="none"
           stroke="var(--ring-3)"
-          strokeWidth={11}
+          strokeWidth={SOFT_W}
           strokeLinecap="round"
           visibility={showSoft ? undefined : "hidden"}
         />
@@ -288,7 +320,7 @@ export function ScrollRing({
           d={d}
           fill="none"
           stroke="var(--ring-2)"
-          strokeWidth={4.5}
+          strokeWidth={MID_W}
           strokeLinecap="round"
           visibility={showMid ? undefined : "hidden"}
         />
@@ -297,23 +329,28 @@ export function ScrollRing({
           d={d}
           fill="none"
           stroke="var(--ring-1)"
-          strokeWidth={2.2}
+          strokeWidth={CORE_W}
           strokeLinecap="round"
         />
 
         {/* The travelling head. Moved with a transform, so it stays composited.
-            Sized so the outer halo's diameter (2 × 11 = 22px) matches the widest
-            trail stroke — the light reads as the bright end of the ribbon rather
-            than a separate blob popping out past it. */}
+
+            Sized against `CORE_W`. The 22px and 11px strokes are *bloom* — the
+            faint glow around the edge, at 26% and 52% alpha — while the thing the
+            eye reads as the trail is the crisp core. The head used to be a fixed
+            22px, which on the desktop pill coincidentally matched the bloom but
+            still read as a solid dot parked on the ribbon; on mobile, where
+            `layers={1}` hides the trail entirely and only the 2.2px core draws, it
+            was ten times the width of its own line. That is the laser-pointer look.
+
+            The outermost circle is 1.6x the core width, so the head reads as the
+            line brightening and swelling slightly at its tip rather than a blob
+            with its own diameter. At 22px it was 10x; at 3.5px it is close enough
+            to the line that the two read as one object. */}
         <g ref={headRef}>
-          {/* Outer radius is half the 22px trail stroke, so the head's diameter
-              matches the ribbon it sits on. Anything larger overhangs the trail
-              and reads as a separate blob rather than the bright end of the
-              light. */}
-          <circle r={11} fill={`url(#${haloId})`} />
-          <circle r={6} fill="var(--ring-2)" />
-          <circle r={3.2} fill="var(--ring-2)" />
-          <circle r={1.8} fill="var(--ring-1)" />
+          <circle r={HEAD_W * 1.6} fill={`url(#${haloId})`} />
+          <circle r={HEAD_W} fill="var(--ring-2)" />
+          <circle r={HEAD_W * 0.5} fill="var(--ring-1)" />
         </g>
       </g>
     </svg>
