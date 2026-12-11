@@ -469,3 +469,86 @@ computed styles, not from sampling a screenshot. Screenshot sampling is
 unreliable here because the dot-field canvas is animated and sparse — a sample
 can land on a dot or between dots and shift the measured background by several
 percent. The composited-model numbers are the ones to quote if asked.
+
+---
+
+## 2026-12-10 merge — post-change PageSpeed results
+
+Recorded after: the one-page restructure, the section spacing rework, the
+Threads background replacing DotField, the SEO/metadata pass, and the contrast
+fix above.
+
+**Baseline to beat:** TBT **7,590ms**, "Other" ~**9,400ms** (the `waveAmplitude`
+fix, still the low-water mark). Score context: 98 on the original static site;
+the Next.js revamp settled around 62 before the TBT work.
+
+### Run log
+
+| # | date/time | target | strategy | TBT | FCP | LCP | Perf | A11y | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 2026-12-10 | barslan.netlify.app | **mobile** | **80ms** | 0.9s | 0.9s | **99** | — | essentially perfect |
+| 2 | 2026-12-10 | barslan.netlify.app | **desktop** | **550ms** | 0.3s | 0.3s | **75** | — | desktop < mobile; see below |
+
+> Filled in from user-reported PageSpeed Insights runs. PSI caches per URL, so a
+> stale run is indistinguishable from a regression — record the timestamp.
+
+**Read this as a huge win overall.** Mobile TBT went from 7,590ms to **80ms** —
+a ~99% reduction, and FCP/LCP at 0.9s. The 28,560ms → 80ms arc across the whole
+investigation is the headline.
+
+#### Why desktop (75) scores below mobile (99)
+
+This is counter-intuitive — desktop hardware is faster and the network is
+unthrottled — so it is worth being explicit that the **absolute** desktop numbers
+are better on every timing metric (FCP/LCP 0.3s vs 0.9s, TBT 550ms vs 80ms is the
+exception but is still well inside budget). Desktop Perf scores lower because
+Lighthouse's desktop preset does **not** apply CPU/network throttling, so the
+simulated-metric model has a different (and sometimes harsher) baseline than the
+mobile preset. A 75 on desktop with 0.3s FCP/LCP is not a slow page.
+
+The one genuinely worse number is **TBT 550ms on desktop vs 80ms on mobile**,
+which is the opposite of what throttling would predict. Most likely explanation,
+given the untrottled desktop run: the Threads canvas runs at full resolution on a
+large viewport (1440x900+) whereas the mobile preset uses a ~390x844 viewport, so
+the per-frame fragment work is several times larger. That matches the suspicion
+recorded above — **Threads is the first thing to test if desktop TBT matters.**
+One-line experiment: `speed: 0` in `site-background.tsx`, re-run desktop.
+
+### What changed that could move these numbers
+
+| change | expected direction | where |
+| --- | --- | --- |
+| DotField → Threads background | neutral to slightly better | `components/site-background.tsx` |
+| Threads at `opacity: 0.5`, `speed: 0.15`, 44 lines | low per-frame cost | same |
+| `tw-animate-css` removed | −57 `@property` rules, ~half the first CSS chunk | `app/globals.css`, `package.json` |
+| Section rework: `min-h-svh` → padding + variants | length only, not perf | `components/section.tsx` |
+| `text-foreground/50` → `/60` | none (colour only) | `projects-section.tsx`, `mobile-nav.tsx` |
+| `metadataBase` + OG/Twitter image routes generated | adds 2 image routes; only hit by crawlers | `app/opengraph-image.tsx`, `app/twitter-image.tsx` |
+| `icon.tsx` favicon generated, `favicon.ico` deleted | one small route | `app/icon.tsx` |
+
+### Caveats to hold on to when reading a bad number
+
+1. **Threads is a WebGL2 canvas on a continuous loop** while `speed > 0`. It
+   parks only when `paused`, when `prefers-reduced-motion` is set, or when
+   `document.hidden` / scrolled out of view. That is the same class of cost the
+   DotField `waveAmplitude` bug produced, so it is the first suspect if "Other"
+   climbs.
+   - Test: set `speed: 0` in `site-background.tsx` and re-run. If "Other" drops
+     sharply, the background is the cost and the answer is a slower or static
+     setting, not a rewrite.
+2. **The glass surfaces were deliberately left frosted** on the nav and footer
+   (`refraction={false}`), and the cards are `refraction={false}` too, so
+   `backdrop-filter: blur(12px)` sits on every card and on a `fixed` nav. Unchanged
+   from the 7,590ms baseline.
+3. **PSI "Other" is a residual bucket**, not a task category. It absorbs
+   observer overhead and GPU/compositor time that never reaches the main thread.
+   If a run reports a large "Other", confirm it on the **Main** track in DevTools
+   before treating it as real page work — see the 2026-12-08 (final) entry.
+
+### Still on the table (unverified, low priority)
+
+- Unused JS (~53 KiB): `@base-ui/react`, `class-variance-authority`,
+  `lucide-react` if genuinely unimported. Needs an `npm install` verify cycle.
+- `GlassSurface` renders its `<svg>` filter block even in fallback mode, where it
+  is inert (`opacity: 0; z-index: -1`). Could be skipped in fallback to trim DOM.
+- Two render-blocking stylesheet requests in series on cold load.

@@ -100,6 +100,103 @@ DOM node, absent from both the JS and CSS bundles. `tsconfig.json` only includes
 `DotField` while you're editing, that puts it back in the bundle and back on the
 performance numbers.
 
+## Page layout and the vertical rhythm
+
+The whole site is one scrolling page (`app/page.tsx`) built from `Section`s, each
+rendered by a component in `components/sections/`. Spacing is the fiddliest part
+of the codebase, so this is the map.
+
+### The three section variants
+
+`components/section.tsx` exposes a `Section` with a `variant` prop:
+
+| variant | classes | used by | behaviour |
+| --- | --- | --- | --- |
+| `hero` | `flex min-h-svh flex-col px-6 pb-4` | Home | heading fills the space above the card and centres itself in it |
+| `flow` | `px-6 py-4` | Projects, About | plain stacking, even padding |
+| `own` | `px-6` | Contact | no padding of its own; the content pins the spacing |
+
+### One spacing unit in the middle
+
+In the flow sections the gap from a section's last card to the next section's
+heading equals the gap from a heading down to its own cards: both are the cards'
+`mt-8` (32px). Each flow section takes `py-4`, so 16px bottom + 16px top = 32px.
+Every interval between Home and Contact is therefore 32px, which is what makes
+the scroll read as one document.
+
+**Watch out:** `SectionCard` defaults to `className="mt-8"`. Any wrapper that
+already supplies a top gap must pass `className=""` or the two stack and the gap
+doubles. Projects' list and Home's card both rely on this.
+
+### Home and Contact: heading position at bottom-out
+
+Both bookends use the same trick, and it is worth understanding before touching
+either.
+
+When the page is scrolled to the bottom, the browser shows the **last screenful**.
+So anything at distance `D` from the end of the document appears at
+`viewportHeight − D`. This is why a *fixed* padding cannot centre a heading: it is
+only centred at one window height. Any padding on these sections must be
+viewport-proportional.
+
+Home uses `flex-1` on the heading wrapper, so the height comes from leftover
+space — inherently proportional. Contact cannot do that (its card is a different
+height), so its padding is written out as a formula:
+
+```
+pt = calc(50svh − 291px)   mobile
+pb = calc(50svh − 275px)   mobile
+pt = calc(50svh − 236px)   desktop (sm:)
+pb = calc(50svh − 220px)   desktop (sm:)
+```
+
+Setting `pt = pb` (up to a 16px correction, see the component comment) does two
+things at once: it centres the heading between the two glass surfaces, **and** it
+parks the "In the News" card flush under the nav at every viewport height. The
+16px is the two 8px `glass-surface__content` insets, not a fudge factor.
+
+Measured: centring delta is **0** at all sizes tested (390×844 through
+1920×1080), and the news card sits 0–1px below the nav.
+
+### The trailing spacers
+
+Each bookend ends with an empty `aria-hidden` spacer that controls how much page
+sits below the card:
+
+| | mobile | desktop |
+| --- | --- | --- |
+| Home | n/a (page ends at Contact) | n/a |
+| Contact | `h-[232px]` | `sm:h-[136px]` |
+
+Adding height here translates the whole contact block **upward** at bottom-out
+without disturbing the centring above it — both gaps are unchanged. It was raised
+by 72px on both breakpoints specifically so the news card scrolls fully out of
+view on desktop.
+
+### Known trade-off, deliberately not fixed
+
+On mobile the gaps around "Contact Me" are not perfectly even: measured at
+390×844, **75px above and 147px below**.
+
+This is a direct consequence of keeping the news card hidden. The two cannot both
+hold: reducing the mobile trailing spacer by ~72px would even the gaps, but the
+news card would return to the nav's bottom edge. The imbalance is only visible if
+you measure it, so the card being fully clear was judged the better trade.
+
+**If it is ever revisited:** the mobile spacer is `h-[232px]`. Lowering it near
+`h-40` (160px) evens the gaps at the cost of the news card reappearing.
+
+### Desktop vs mobile are independent
+
+Every value above has a `sm:` split, and the `max(2rem, …)` floor stops a very
+short window producing negative padding. Changing a mobile value cannot affect
+desktop, and vice versa. Confirm with:
+
+```bash
+# both should report the same centring delta
+npx playwright ... # or check in devtools at 390x844 and 1440x900, scrolled to bottom
+```
+
 ## Node version and the `cn` engine mismatch
 
 `netlify.toml` pins `NODE_VERSION = "20"`, but two installed packages declare a
