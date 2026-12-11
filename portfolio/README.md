@@ -197,6 +197,70 @@ desktop, and vice versa. Confirm with:
 npx playwright ... # or check in devtools at 390x844 and 1440x900, scrolled to bottom
 ```
 
+## Glass surfaces: clear glass is the intent, frosted is the fallback
+
+`components/GlassSurface.jsx` is adapted from
+[reactbits.dev](https://reactbits.dev). It can render a surface three ways, chosen
+at runtime:
+
+| class | look | what it uses |
+| --- | --- | --- |
+| `glass-surface--svg` | **clear, refractive** — the intended look | an SVG `feDisplacementMap` filter as a `backdrop-filter` |
+| `glass-surface--webgl` | refractive, via a shader | WebGL2, only chosen when a `backdrop` source is passed |
+| `glass-surface--fallback` | **frosted** — a plain blur | `backdrop-filter: blur(12px) saturate(…)` |
+
+### The design intent
+
+**The intended look is the clear glass.** The svg/WebGL paths distort the edge so
+the panel reads as a refractive surface rather than a grey rectangle, and that is
+what the npm pill and the desktop cards are meant to look like.
+
+The frosted fallback exists only for browsers where the SVG filter path is
+unreliable, and it is what shipped for mobile on purpose.
+
+### Why mobile is deliberately frosted everywhere
+
+Upstream guards the refraction behind a **user-agent string test**:
+
+```js
+const isWebkit = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent)
+const isFirefox = /Firefox/.test(navigator.userAgent)
+if (isWebkit || isFirefox) return false
+```
+
+The consequence is broader than "Safari is frosted". Measured by rendering each
+user agent against the app:
+
+| browser | rendering |
+| --- | --- |
+| iOS Safari | frosted |
+| **iOS Chrome** | **frosted** |
+| iOS Firefox | frosted |
+| desktop Safari | frosted |
+| **desktop Chrome** | **clear** ✓ |
+| desktop Firefox | frosted |
+
+iOS Chrome's UA contains `CriOS`, not `Chrome`, so `/Chrome/` fails, `/Safari/`
+matches, and it is classified as WebKit. Same story for iOS Firefox (`FxiOS`).
+Since every browser on iOS is WebKit underneath, **no mobile browser shows clear
+glass** — only desktop Chrome does.
+
+### Why we left it that way
+
+The UA guard is not arbitrary: SVG `backdrop-filter` support is genuinely
+inconsistent across WebKit and Gecko, and the failure mode is worse than a plain
+blur (a dropped or mis-rendered filter reads as a broken panel). So rather than
+patch upstream's capability check to try to win clear glass on iOS:
+
+- **Accepted trade-off:** mobile is uniformly frosted. It still reads as glass —
+  it catches the background and blurs it — it just loses the edge distortion.
+- **Don't "fix" this** without testing on a real iOS device. Changing
+  `supportsSVGFilters()` to allow WebKit would put every mobile visitor on a path
+  upstream deliberately avoids.
+
+If clear glass on mobile is ever wanted, the safer route is the WebGL path (pass a
+`backdrop` ref), not loosening the UA test.
+
 ## Node version and the `cn` engine mismatch
 
 `netlify.toml` pins `NODE_VERSION = "20"`, but two installed packages declare a
