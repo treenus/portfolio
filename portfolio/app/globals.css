@@ -51,8 +51,13 @@
 :root {
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
-    /* Legacy --backsplash-color from the original Wada Sanzo No. 276 palette */
-    --backsplash: #f6f7a3;
+    /* Descended from Wada Sanzo No. 276, but lifted most of the way to white.
+       At full saturation (#f6f7a3) the light theme read as yolk rather than
+       eggshell, and — more importantly — the dark/light pair stopped looking
+       like an inversion: a saturated mid-yellow is not the counterpart of a
+       near-black field. Chroma is now only a faint warm-green cast, so light
+       mode reads as paper and dark mode reads as its negative. */
+    --backsplash: #fafbe8;
     /* Scroll-ring light. The ring reads as a light source travelling the nav
        pill's edge, so it needs to sit *against* its background: a deep warm ink
        on the pale eggshell, and a near-white on the dark field. Values are
@@ -161,8 +166,9 @@
     @apply bg-background text-foreground;
     }
 
-  /* DotField's canvas is transparent between dots, so the backing colour shows
-     through the gaps. Light mode uses the legacy eggshell backsplash. */
+  /* The Threads canvas is transparent apart from the threads themselves, so the
+     backing colour shows between and through them. Light mode uses the lifted
+     backsplash described above. */
   :root:not(.dark) body {
     background-color: var(--backsplash);
     }

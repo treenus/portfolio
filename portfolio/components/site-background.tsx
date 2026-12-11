@@ -2,44 +2,44 @@
 
 import { useTheme } from "next-themes"
 
-import DotField from "@/components/DotField"
+import Threads from "@/components/Threads"
 
-// Shared motion/geometry tuning. Colors are theme-dependent and set below.
+// Shared tuning for both themes. Only the two thread colours change between
+// light and dark; every geometric value stays identical so the two modes read as
+// the same background rather than two different designs.
+//
+// These values are deliberately restrained. The brief was that the old dot
+// matrix was "too busy" — a background should sit behind the work, not compete
+// with it. Busyness here is a product of three things, all turned well down:
+//
+//   lineCount  90 → 44    fewer threads, so more empty space between them
+//   speed      0.6 → 0.15 slow enough to read as "drifting", not "animating"
+//   opacity    1.0 → 0.5  half strength, so text contrast is barely touched
+//
+// `fade` softens the edges so the pattern dissolves into the page instead of
+// ending at a hard rectangle behind the fixed header.
 const SHARED = {
-  dotRadius: 1.5,
-  dotSpacing: 14,
-  // Lens radius: how far the pointer's influence reaches, in px.
-  // Dots sit `dotRadius * 2 + dotSpacing` = 17px apart, so this is roughly
-  // "how many dots get pulled": 110 covered ~6 in each direction (a wide bloom),
-  // 34 covers ~2, which reads as individual dots lifting off the surface.
-  // Clamped to a 20px minimum inside DotField.
-  cursorRadius: 34,
-  // Displacement strength. With a small lens this is what sells the "lift" —
-  // the falloff is steeper, so nearby dots move noticeably while the rest stay
-  // put. Raise toward 1 for a stronger pop, lower for a gentler swell.
-  bulgeStrength: 0.75,
-  glowRadius: 160,
-  pattern: "grid",
-  gradientAngle: 135,
-  twist: 0,
-  glowIntensity: 0.8,
-  baseOpacity: 0.55,
-  // `waveAmplitude` feeds the vertex shader's displacement, which advances with
-  // `uTime`. This used to keep the rAF loop permanently busy, so the canvas
-  // repainted forever and PageSpeed attributed tens of seconds of main-thread
-  // work to it. DotField now only advances ambient motion while the pointer is
-  // engaged (`animateWhenIdle` defaults to false), so the wave can stay on
-  // without the idle cost — it moves while you interact, then parks.
-  waveAmplitude: 4,
-  speed: 1,
-  sparkle: false,
-  interactive: true,
-  holdToZoom: true,
-  intro: true,
+  lineCount: 44,
+  speed: 0.15,
+  opacity: 0.5,
+  fade: 0.3,
+  // No pointer interaction: `parting` would drag the threads around the cursor,
+  // which is exactly the kind of constant motion that made the old background
+  // feel restless. It also lets the component skip the mouse-tracking work.
+  enableMouseInteraction: false,
+  parting: 0,
 } as const
 
-// Light-mode dot ink: --color-secondary from the legacy Wada Sanzo No. 276 palette.
-const LIGHT_INK = "#f37f94"
+// Near-black threads with a softer grey for the outer ones. On the pale eggshell
+// body this reads as fine ink lines rather than a dark mass.
+const LIGHT_COLOR = "#0a0a0a"
+const LIGHT_ACCENT = "#8a8a86"
+
+// The inverse: a warm off-white core fading to mid-grey, over the near-black
+// dark-mode body. Not pure #fff, which at these opacities looks like hairline
+// scratches rather than threads.
+const DARK_COLOR = "#fafafa"
+const DARK_ACCENT = "#6b6b70"
 
 export function SiteBackground() {
   // `resolvedTheme` is undefined during SSR and the first client render, so the
@@ -50,13 +50,13 @@ export function SiteBackground() {
 
   return (
     <div className="fixed inset-0" aria-hidden="true">
-      <DotField
+      {/* The canvas is transparent — Threads paints only the threads and leaves
+          the page background (and the glass cards' backdrop-filter) intact. */}
+      <Threads
         {...SHARED}
+        color={light ? LIGHT_COLOR : DARK_COLOR}
+        accentColor={light ? LIGHT_ACCENT : DARK_ACCENT}
         style={{ width: "100%", height: "100%" }}
-        gradientFrom={light ? LIGHT_INK : "#5227FF"}
-        gradientTo={light ? LIGHT_INK : "#FF9FFC"}
-        glowColor={light ? LIGHT_INK : "#ffffff"}
-        lightMode={light}
       />
     </div>
   )

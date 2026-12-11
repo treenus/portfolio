@@ -406,10 +406,10 @@ the *effective* colour, because 50% ink is composited onto whatever is behind it
 The backdrop is now a stack:
 
 ```
-body            #f6f7a3   (eggshell)
- └ card surface  white @ 6%   →  ≈ #f8f9b9
-   └ dot canvas  sparse darker dots
-     └ /50 ink   #0a0a0a @ 50%  →  ≈ #81817a
+body            #fafbe8   (eggshell, lifted from Wada Sanzo #f6f7a3)
+ └ card surface  white @ 6%   →  ≈ #fbfced
+   └ dot canvas  sparse darker threads
+     └ /50 ink   #0a0a0a @ 50%  →  ≈ #83837a
 ```
 
 The dot-field canvas sits behind the translucent cards, and the darker dots pull
@@ -417,7 +417,7 @@ the effective background down. Measured against the composited card backdrop:
 
 | Mode | Backdrop | `/50` | `/60` |
 | --- | --- | --- | --- |
-| Light | `#f8f9b9` | **3.63:1** ✗ | **5.09:1** ✓ |
+| Light | `#fbfced` | **3.68:1** ✗ | **5.19:1** ✓ |
 | Dark | `#121212` | 5.15:1 ✓ | 6.91:1 ✓ |
 
 So the failure was real, and light-mode only. Dark mode was never affected, which
@@ -448,15 +448,19 @@ dark  mode  →  0 failures
 ```
 
 The `/50` step is now used nowhere. Remaining opacity steps all pass: `/60`
-(5.09:1 light), `/70` (7.28:1), `/80` (10.51:1).
+(5.19:1 light), `/70` (7.57:1), `/80` (11.0:1).
+
+The light-mode ratios above were re-measured after the backsplash was lifted from
+Wada Sanzo No. 276 (`#f6f7a3`) to `#fafbe8`. The lightening *raised* every ratio,
+because a lighter backdrop means more contrast for dark text — `/60` went from
+5.09:1 to 5.19:1. See the palette note in `README.md` for why the colour moved.
 
 #### Related, deliberately left alone
 
-`app/not-found.tsx` renders the large `404` numeral at `text-foreground/25`
-(measured 1.76:1 light / 2.18:1 dark). It is `aria-hidden="true"` and purely
-decorative, so Lighthouse correctly does not flag it — the audit ignores
-`aria-hidden` nodes. Do not "fix" it: raising the opacity would turn an
-intentional watermark into competing foreground text.
+`app/not-found.tsx` renders the large `404` numeral at `text-foreground/25`.
+It is `aria-hidden="true"` and purely decorative, so Lighthouse correctly does not
+flag it — the audit ignores `aria-hidden` nodes. Do not "fix" it: raising the
+opacity would turn an intentional watermark into competing foreground text.
 
 #### Note on the numbers
 

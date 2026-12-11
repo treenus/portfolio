@@ -149,7 +149,7 @@
    top-left and bottom-right corners, which reads as a light source hitting each
    card rather than as glass. Removing it keeps the frost level uniform, so the
    only light showing through a panel is whatever the page background emits
-   (here, the DotField glow). */
+   (here, the background threads). */
 .glass-surface__sheen {
   background: none;
 }

@@ -6,7 +6,7 @@ export function HomeSection() {
   return (
     <>
       <SectionHeading id="home-heading" level={1}>
-        Welcome to Portfolio 3.0!
+        Welcome to Portfolio 4.0!
       </SectionHeading>
 
       <SectionCard>

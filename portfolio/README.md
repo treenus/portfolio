@@ -112,3 +112,26 @@ remaining audit findings are dev-only toolchain packages (`eslint`,
 `@typescript-eslint/*`, `shadcn`, `ts-morph`), and the `cross-spawn` critical was
 Windows-specific command injection in the CLI spawn shim — not reachable from
 this project on macOS or on Netlify's Linux builders.
+
+## Theme palette: why light mode is no longer pure Wada Sanzo
+
+The light-mode page background (`--backsplash` in `app/globals.css`) started as
+**Wada Sanzo No. 276**, the saturated yellow-green `#f6f7a3` carried over from the
+pre-Next site.
+
+It was lifted to `#fafbe8` — the same hue, most of the way to white. Two reasons,
+both about legibility rather than taste:
+
+1. **The light/dark pair was not an inversion.** The dark theme is a near-black
+   field with pale content. A saturated mid-yellow is not the counterpart of that;
+   at full saturation the light theme read as yolk, not eggshell, and the two modes
+   looked like two unrelated designs rather than one design inverted.
+2. **Contrast headroom.** Every foreground colour is composited against the
+   backdrop. A lighter backdrop raises contrast for dark text, so muted text has
+   more margin above the WCAG AA floor. Measured, `text-foreground/60` at 12px went
+   from 5.09:1 to **5.19:1** against a card surface.
+
+The Wada Sanzo lineage is preserved in the hue, not the saturation. If a future
+change pushes the background back toward the saturated original, re-check the
+contrast table in `ACCESSIBILITY.md` — the failure mode is 12px muted text
+(`Year:` labels, the mobile menu's `Theme` label) dropping below 4.5:1.

@@ -22,8 +22,9 @@ this site should be tested locally with 'npm run dev' post Next.js implementatio
 Heavily produced in collaboration with following LLMs: Kimi K3, Qwen 3.8-Max, Deepseek 4.1 Flash 
 
 ## Credits
-color from Sanzo Wada Combinations (plus some accents/accessibility colors)
-awesome react components from reactbits.dev
-    -Dot Field
-    -Glass Surface
-    -Accordion Gallery
+Simplified colors from Sanzo Wada Combinations (plus some accents/accessibility colors)
+awesome react components from reactbits.dev:
+<br> Glass Surface
+<br> Threads (background)
+<br> Accordion Gallery
+<br> DotField's little brother (portfolio/experiments)
