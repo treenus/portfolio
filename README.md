@@ -1,30 +1,42 @@
 # Burak Arslan's Portfolio
 
-This is the source code for my personal portfolio website.
+Personal portfolio site: a single scrolling page presenting my projects, about me, 
+and contact details. I wanted my work to take center stage; so the background and react components are tuned to sit behind the content and really make it pop. 
 
-## Files Structure
+## Structure
 
-- `index.html` - Welcome/Homepage
-- `about.html` - About Me section
-- `projects.html` - Projects showcase
-- `contact.html` - Contact information
-- `404.html` - Custom 404 page
-- `assets/` - Images and other assets
+- `portfolio/` — the Next.js app (App Router, TypeScript, Tailwind v4)
+- `ACCESSIBILITY.md` — performance and accessibility investigation notes
+- `netlify.toml` — deployment configuration
+
+Implementation details live in [`portfolio/README.md`](portfolio/README.md): asset
+caching, gallery media loading, the theme palette, and the experiments folder.
 
 ## Deployment
 
-This site is deployed on Netlify and handles routing automatically.
+Hosted on Netlify. `netlify.toml` sets the base directory and the Next.js plugin;
+so pushes to the main branch deploy without manual steps.
 
-## Dev
-this site should be tested locally with 'npm run dev' post Next.js implementation. old html will be ported. 
+## Running locally
 
-## AI
-Heavily produced in collaboration with following LLMs: Kimi K3, Qwen 3.8-Max, Deepseek 4.1 Flash 
+```bash
+cd portfolio
+npm install
+npm run dev
+```
 
-## Credits
-Simplified colors from Sanzo Wada Combinations (plus some accents/accessibility colors)
-awesome react components from reactbits.dev:
-<br> Glass Surface
-<br> Threads (background)
-<br> Accordion Gallery
-<br> DotField's little brother (portfolio/experiments)
+Then open `http://localhost:3000`.
+
+## Notes
+
+The site began as hand-written HTML and CSS, which is still visible in places —
+notably the colour palette, simplified from Sanzo Wada's *A Dictionary of Color
+Combinations* with some accents added for contrast. The current build is a Next.js
+rewrite; the old pages now redirect into the corresponding section of the single
+page.
+
+Components come from [reactbits.dev](https://reactbits.dev): Glass Surface, Threads
+(background), and Accordion Gallery. The original dot-matrix background is kept in
+`portfolio/experiments/` as reference.
+
+Written in collaboration with Kimi K3, Qwen 3.8-Max, and DeepSeek 4.1 Flash.

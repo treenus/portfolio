@@ -75,6 +75,31 @@ supported.
 
 If you add media elsewhere, follow the same pattern rather than a plain `<img src>`.
 
+## `experiments/` — parked code, not built
+
+`experiments/` holds code that is **not imported by the app and not part of the
+bundle**. It is kept for reference, not for use.
+
+| file | what it is |
+| --- | --- |
+| `DotField.jsx` | The original canvas dot-matrix background, replaced by `components/Threads.tsx` |
+| `DotField.css` | Styles for the above |
+
+**Why it's parked rather than deleted.** `DotField` carries real work worth
+keeping: a pointer-lens distortion shader, and an `animateWhenIdle` prop that stops
+the animation loop when nothing is moving. That one fix is what took Total Blocking
+Time from 28,560ms to 7,590ms — see `../ACCESSIBILITY.md`. It suits a future
+CAD-oriented site well.
+
+**Why it costs nothing here.** Bundlers build from the entry graph, so unreferenced
+files are never emitted. Verified: zero `DotField` network requests, no `.dot-field`
+DOM node, absent from both the JS and CSS bundles. `tsconfig.json` only includes
+`*.ts`/`*.tsx`, so the `.jsx` sits outside type-checking too.
+
+**The one rule.** Do not import from this folder. If an editor or tool auto-imports
+`DotField` while you're editing, that puts it back in the bundle and back on the
+performance numbers.
+
 ## Node version and the `cn` engine mismatch
 
 `netlify.toml` pins `NODE_VERSION = "20"`, but two installed packages declare a
