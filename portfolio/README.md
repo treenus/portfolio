@@ -321,3 +321,114 @@ The Wada Sanzo lineage is preserved in the hue, not the saturation. If a future
 change pushes the background back toward the saturated original, re-check the
 contrast table in `ACCESSIBILITY.md` — the failure mode is 12px muted text
 (`Year:` labels, the mobile menu's `Theme` label) dropping below 4.5:1.
+
+## Codebase orientation (working notes)
+
+A map for the next round of edits. The sections above explain *why* the tricky
+parts are the way they are; this one is *where* everything lives.
+
+### Routes
+
+| path | what it does |
+| --- | --- |
+| `app/layout.tsx` | Mounts `SiteBackground`, `ThemeProvider`, the fixed header (desktop `SiteNav` at `sm+`, `MobileNav` below), and the in-flow footer. Also owns the shared metadata/OG/Twitter fields. |
+| `app/page.tsx` | The whole site: `Home` → `Projects` → `About` → `Contact`, each wrapped in a `<Section>` with a matching `#id` anchor. |
+| `app/projects`, `app/about`, `app/contact` | Legacy routes; each calls Next's `redirect()` to `/#projects`, `/#about`, `/#contact`. |
+| `app/not-found.tsx` | Custom 404, reusing `GlassSurface` and linking back to `/#home`. |
+| `app/sitemap.ts`, `app/robots.ts` | Single-URL sitemap and crawl rules; site URL is `https://barslan.netlify.app`. |
+| `app/icon.tsx`, `app/opengraph-image.tsx`, `app/twitter-image.tsx` | Generated image routes; all three render the shared bitmap in `lib/pixel-mark.ts` so the favicon and share cards cannot drift apart. |
+
+### Where content is edited
+
+- **Projects** — `PROJECTS` in `components/sections/projects-section.tsx`.
+  Each entry takes `title`, `company`, `year`/`yearISO`, `description`,
+  `photosLabel`, optional `liveUrl`, and `photos[]` (`{ image, label, type?,
+  poster? }`). Video is inferred from `.mp4`/`.webm`/`.mov`/`.m4v`/`.ogv`, or
+  set `type: "video"`/`"iframe"` explicitly. The first photo is the one expanded
+  on load (`defaultIndex={0}`).
+- **In the News** — `NEWS` in `components/sections/about-section.tsx`. The
+  `embed` field accepts a full LinkedIn `<iframe>` snippet, an embed URL, a
+  `urn:li:ugcPost|share|activity:<id>` link, or a share URL containing
+  `-activity-<id>-`. `aspect`/`maxHeight` size the media box.
+- **Contact** — email and LinkedIn URLs are literal links in
+  `components/sections/contact-section.tsx`.
+- **Assets** — `public/assets/...`. Remember the non-hashed caching caveat
+  above when replacing a file; prefer a new filename over overwriting one.
+- **Metadata / site URL** — constants at the top of `app/layout.tsx`; the
+  Netlify URL is also repeated in `sitemap.ts` and `robots.ts`.
+
+### Components and behaviour
+
+- **Page chrome** — `components/section.tsx` provides `Section`,
+  `SectionHeading` and `SectionCard`; the spacing contract is documented in the
+  "Page layout and the vertical rhythm" section above.
+- **Navigation** — `site-nav.tsx` (desktop pill) and `mobile-nav.tsx`
+  (dropdown below `sm`). Both scroll-spy with `IntersectionObserver` and render
+  `components/scroll-ring.tsx`, which writes SVG dash offsets directly from a
+  rAF-throttled scroll listener. Mobile's collapsed panel uses `inert` so its
+  links/theme toggle stay out of the tab order while the height animates.
+- **Theme** — `theme-provider.tsx` wraps `next-themes` with `attribute="class"`,
+  defaults to system, and adds the `D` hotkey to toggle light/dark (ignored
+  while typing in an input/textarea/select/contenteditable). `theme-toggle.tsx`
+  defers theme-dependent markup until mount to avoid hydration mismatches.
+- **Glass** — `components/GlassSurface.jsx` + `.css`. Cards use
+  `refraction={false}` (frosted fallback). Nav/footer currently pass
+  `refraction` explicitly, which selects the SVG `backdrop-filter` path on
+  desktop Chrome and falls back to frosted on WebKit/Gecko — see the glass
+  section above for why mobile is frosted everywhere.
+- **Background** — `site-background.tsx` tunes `components/Threads.tsx`
+  (WebGL2, transparent canvas, 44 lines, `speed: 0.15`, `opacity: 0.5`, no
+  mouse interaction). It respects `prefers-reduced-motion: reduce`, pauses when
+  the tab is hidden or the canvas is off-screen, and only repaints while moving
+  or settling. `experiments/DotField.*` is reference-only, never import it.
+- **Galleries** — `AccordionGallery.jsx` (GSAP) reads media from
+  `data-ag-src` via `IntersectionObserver` with `rootMargin: "100% 0px"`,
+  swaps to a stacked layout at `max-width: 520px`, and plays/pauses muted
+  looping videos imperatively. Follow the `data-ag-src` pattern for any new
+  gallery media; do not add eager `<img src>` panels.
+- **News card** — `news-card.tsx` parses the LinkedIn URL via
+  `parseLinkedInEmbed`, keeps only the open row's `<iframe>` mounted, and uses
+  the shared `0fr → 1fr` grid-height accordion pattern with a `750ms` duration.
+  The white panel behind the embed is intentional (LinkedIn forces dark text on
+  a transparent background).
+
+### Checks and known noise
+
+From `portfolio/`:
+
+```bash
+npm run typecheck   # passes as of this note
+npm run lint        # currently reports pre-existing errors/warnings
+npm run build       # production build; required before judging performance
+```
+
+`eslint` currently fails on `react-hooks` rules in the vendored/adapted
+components — `GlassSurface.jsx` (refs during render, set-state-in-effect,
+function-used-before-declared), `Threads.tsx` (refs during render),
+`theme-toggle.tsx` (set-state-in-effect) and `experiments/DotField.jsx` (it is
+intentionally outside the bundle), plus two warnings in
+`AccordionGallery.jsx`/`about-section.tsx` (`<img>` usage). Check whether a
+lint error is new before attributing it to a change.
+
+### Gotchas worth remembering
+
+- **Next 16.4**: `AGENTS.md` warns that APIs/conventions may differ from older
+  Next training data. Read the relevant guide under
+  `node_modules/next/dist/docs/` before using an unfamiliar API; the
+  `AGENTS.md` block is re-added by `next dev`.
+- **`SectionCard` default margin**: it applies `mt-8` by default. Wrappers
+  that already own the heading-to-card gap must pass `className=""` or the gap
+  doubles.
+- **Docs can drift**: some historical notes (notably in `ACCESSIBILITY.md`)
+  describe nav/footer as frosted with `refraction={false}`, while current code
+  passes `refraction`. Treat the code as the source of truth, and re-measure
+  performance before quoting old numbers.
+- **Legacy redirects** use `redirect()` (temporary 307 by default), even though
+  some comments call them "permanent". If permanent 308s matter for SEO, switch
+  them to `permanentRedirect()`.
+- **`tsconfig.json`** only includes `*.ts`/`*.tsx`, so `.jsx` files
+  (`AccordionGallery.jsx`, `GlassSurface.jsx`, `experiments/*.jsx`) are not
+  type-checked.
+- **Photo sizing**: originals are still large phone photos. Downscale new
+  uploads to ~1600px on the long edge (`sips -Z 1600 in.jpg --out out.jpg`)
+  before adding them to `public/assets/`.
