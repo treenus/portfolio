@@ -55,6 +55,7 @@ const PROJECTS: Project[] = [
     photos: [
       { image: "/assets/IMG_2592.jpg", label: "Check-in Paper Sheet" },
       { image: "/assets/movement/IMG_2653.jpg", label: "Proof of Concept" },
+      { image: "/assets/IMG_3213.jpg", label: "Font-Finding" },
       { image: "/assets/IMG_2689.jpg", label: "Check-in App Homepage" },
     ],
   },
