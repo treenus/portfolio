@@ -148,7 +148,7 @@ export function MobileNav() {
               // the ring already traced.
               "flex flex-col items-end transition-[width] duration-[600ms] ease-out",
               "motion-reduce:duration-0 motion-reduce:ease-linear",
-              open ? "w-52" : "w-11",
+              open ? "w-40" : "w-11",
             ].join(" ")}
           >
             <button
@@ -169,15 +169,15 @@ export function MobileNav() {
               // rendered for the height animation.
               inert={!open}
               className={[
-                "grid w-full transition-[grid-template-rows] duration-[600ms] ease-out",
+                "grid w-full transition-[grid-template-rows,opacity] duration-[600ms] ease-out",
                 "motion-reduce:duration-0 motion-reduce:ease-linear",
-                open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+                open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
               ].join(" ")}
             >
               <div className="overflow-hidden">
                 {/* Fixed width so labels do not re-wrap while the column is
                     still narrow — the parent clips the overflow instead. */}
-                <nav aria-label="Sections" className="w-52 p-1.5 pt-0">
+                <nav aria-label="Sections" className="w-40 p-1.5 pt-0">
                   <ul className="flex flex-col">
                     {LINKS.map(({ id, label }) => {
                       const current = id === active

@@ -229,9 +229,9 @@ export function NewsCard({ items }: { items: readonly NewsItem[] }) {
                 // links out of the tab order without unmounting anything.
                 inert={!expanded}
                 className={[
-                  "grid transition-[grid-template-rows] duration-750 ease-out",
+                  "grid transition-[grid-template-rows,opacity] duration-750 ease-out",
                   "motion-reduce:duration-0 motion-reduce:ease-linear",
-                  expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+                  expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
                 ].join(" ")}
               >
                 <div className="overflow-hidden">
