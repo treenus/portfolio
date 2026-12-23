@@ -3,6 +3,25 @@
 import * as React from "react"
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
 
+// Matches the 500ms colour wash in `globals.css`. The temporary class is added
+// to <html> before next-themes flips `.dark`, so all colour-bearing properties
+// ease to the new theme together instead of snapping; removing it afterwards
+// keeps normal hover transitions at their own shorter durations.
+const THEME_TRANSITION_MS = 500
+let themeTransitionTimer: number | undefined
+
+export function setThemeWithTransition(setTheme: (theme: string) => void, theme: string) {
+  if (typeof document !== "undefined") {
+    const root = document.documentElement
+    root.classList.add("theme-transition")
+    window.clearTimeout(themeTransitionTimer)
+    themeTransitionTimer = window.setTimeout(() => {
+      root.classList.remove("theme-transition")
+    }, THEME_TRANSITION_MS + 50)
+  }
+  setTheme(theme)
+}
+
 function ThemeProvider({
   children,
   ...props
@@ -12,7 +31,6 @@ function ThemeProvider({
       attribute="class"
       defaultTheme="system"
       enableSystem
-      disableTransitionOnChange
       {...props}
     >
       <ThemeHotkey />
@@ -55,7 +73,7 @@ function ThemeHotkey() {
         return
       }
 
-      setTheme(resolvedTheme === "dark" ? "light" : "dark")
+      setThemeWithTransition(setTheme, resolvedTheme === "dark" ? "light" : "dark")
     }
 
     window.addEventListener("keydown", onKeyDown)

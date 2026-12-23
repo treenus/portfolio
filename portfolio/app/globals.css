@@ -176,4 +176,25 @@
   html {
     @apply font-sans;
     }
+
+  /* Theme-switch colour wash. `setThemeWithTransition` adds this class to
+     <html> just before `.dark` flips and removes it after 500ms, so the
+     light/dark palette cross-fades while ordinary hover transitions keep
+     their own shorter timing. Gated on no-preference so reduced-motion
+     visitors get the instant switch. */
+  @media (prefers-reduced-motion: no-preference) {
+    html.theme-transition,
+    html.theme-transition *:not(.theme-swap-icon),
+    html.theme-transition *:not(.theme-swap-icon)::before,
+    html.theme-transition *:not(.theme-swap-icon)::after {
+      transition:
+        background-color 500ms ease-in-out,
+        border-color 500ms ease-in-out,
+        color 500ms ease-in-out,
+        fill 500ms ease-in-out,
+        stroke 500ms ease-in-out,
+        stop-color 500ms ease-in-out,
+        box-shadow 500ms ease-in-out !important;
+    }
+  }
 }
