@@ -54,18 +54,18 @@ const PROJECTS: Project[] = [
     ],
   },
   {
-    title: "NOMAD-7",
+    title: "NOMAD-7 FAQ",
     company: "BA Labs",
     year: "2026",
     yearISO: "2026",
     description:
-      "We had a class project that was meant to utilize Fetch to get data from an API; not super complicated right? Well I just couldn't resist the urge to make something silly. I made a single-page web app that makes five api calls (from a pool) per user interaction and picks random locations to spawn the results. To account for non-dedicated graphics, the objects on screen are culled as the count approaches 30 in FIFO order. It was a great way to learn about Fetch, and I had lots of fun making it.",
+      "This was another class project; but instead this time using a sharpen.design prompt to create a single-page web app with a framework of our choice. I first went through and generated a prompt for myself, eventually settling on a 'FAQ page for a fictional robotic food delivery company that uses Futurist styling'. I immediately started prototyping with a super sci-fi feel and eventually polished my way to design that I was happy with. And Deploy! All in all, it was a great way to learn what different frameworks have to offer, and it was a breeze thanks to Fomantic's demos.",
     photosLabel: "Some screenshots:",
     liveUrl: "https://jefftherobot.netlify.app",
     photos: [
-      { image: "/assets/IMG_3172.jpg", label: "On Page Load" },
-      { image: "/assets/IMG_3173.jpg", label: "Highlight" },
-      { image: "/assets/IMG_3174.jpg", label: "Expansion" },
+      { image: "/assets/nomad-home.png", label: "On Page Load" },
+      { image: "/assets/nomad-highlight.png", label: "Highlight" },
+      { image: "/assets/nomad-expanded.png", label: "Expanded" },
     ],
   },
   {
