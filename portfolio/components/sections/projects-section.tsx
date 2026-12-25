@@ -54,6 +54,21 @@ const PROJECTS: Project[] = [
     ],
   },
   {
+    title: "NOMAD-7",
+    company: "BA Labs",
+    year: "2026",
+    yearISO: "2026",
+    description:
+      "We had a class project that was meant to utilize Fetch to get data from an API; not super complicated right? Well I just couldn't resist the urge to make something silly. I made a single-page web app that makes five api calls (from a pool) per user interaction and picks random locations to spawn the results. To account for non-dedicated graphics, the objects on screen are culled as the count approaches 30 in FIFO order. It was a great way to learn about Fetch, and I had lots of fun making it.",
+    photosLabel: "Some screenshots:",
+    liveUrl: "https://jefftherobot.netlify.app",
+    photos: [
+      { image: "/assets/IMG_3172.jpg", label: "On Page Load" },
+      { image: "/assets/IMG_3173.jpg", label: "Highlight" },
+      { image: "/assets/IMG_3174.jpg", label: "Expansion" },
+    ],
+  },
+  {
     title: "Check-in App",
     company: "Modal Motors",
     year: "2026",
