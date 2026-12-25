@@ -52,6 +52,14 @@ const HEAD_W = CORE_W / 2
 const TRAIL = 1.3
 
 /**
+ * Fired when content that changes the document height has settled (currently
+ * the Projects collapse/expand). The ring recalculates its progress and eases
+ * to the new value instead of snapping on the next scroll event.
+ */
+export const SCROLL_RING_RECALCULATE_EVENT = "portfolio:scroll-ring-recalculate"
+const RECALCULATE_DURATION = 100
+
+/**
  * A light source attached to the edge of the nav pill, tracing it as the page
  * scrolls.
  *
@@ -212,18 +220,15 @@ export function ScrollRing({
     coreEl.style.strokeDasharray = `${trailLen * coreFactor} ${len}`
 
     let raf = 0
+    let transitionRaf = 0
     let last = -1
 
-    const apply = () => {
-      raf = 0
-
+    const readProgress = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight
-      const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
+      return max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
+    }
 
-      // Skip sub-pixel churn; the difference is invisible but the DOM write is not.
-      if (Math.abs(p - last) < 0.0002) return
-      last = p
-
+    const paint = (p: number) => {
       // A dash of length `dashLen` occupies path positions
       //   [-offset, dashLen - offset]
       // so aligning its *leading* end with the head means
@@ -242,18 +247,71 @@ export function ScrollRing({
       head.style.transform = `translate(${pt.x}px, ${pt.y}px)`
     }
 
+    const stopTransition = () => {
+      if (transitionRaf) {
+        cancelAnimationFrame(transitionRaf)
+        transitionRaf = 0
+      }
+    }
+
+    const apply = () => {
+      raf = 0
+      stopTransition()
+
+      const p = readProgress()
+
+      // Skip sub-pixel churn; the difference is invisible but the DOM write is not.
+      if (Math.abs(p - last) < 0.0002) return
+      last = p
+      paint(p)
+    }
+
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(apply)
+    }
+
+    // Document height changed while scrollY did not (e.g. Projects closing).
+    // Ease from the currently displayed progress to the recalculated target.
+    const recalculate = () => {
+      if (raf) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      }
+      stopTransition()
+
+      const target = readProgress()
+      const from = last < 0 ? target : last
+      if (Math.abs(target - from) < 0.0002) {
+        last = target
+        paint(target)
+        return
+      }
+
+      const start = performance.now()
+      const step = (now: number) => {
+        transitionRaf = 0
+        const t = Math.min(1, (now - start) / RECALCULATE_DURATION)
+        const eased =
+          t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+        const p = from + (target - from) * eased
+        last = p
+        paint(p)
+        if (t < 1) transitionRaf = requestAnimationFrame(step)
+      }
+      transitionRaf = requestAnimationFrame(step)
     }
 
     apply()
     window.addEventListener("scroll", schedule, { passive: true })
     window.addEventListener("resize", schedule)
+    window.addEventListener(SCROLL_RING_RECALCULATE_EVENT, recalculate)
 
     return () => {
       window.removeEventListener("scroll", schedule)
       window.removeEventListener("resize", schedule)
+      window.removeEventListener(SCROLL_RING_RECALCULATE_EVENT, recalculate)
       if (raf) cancelAnimationFrame(raf)
+      stopTransition()
     }
   }, [d, trail, layers])
 
