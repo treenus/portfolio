@@ -57,7 +57,7 @@ const TRAIL = 1.3
  * to the new value instead of snapping on the next scroll event.
  */
 export const SCROLL_RING_RECALCULATE_EVENT = "portfolio:scroll-ring-recalculate"
-const RECALCULATE_DURATION = 100
+const RECALCULATE_DURATION = 200
 
 /**
  * A light source attached to the edge of the nav pill, tracing it as the page
