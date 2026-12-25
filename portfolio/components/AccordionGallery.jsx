@@ -146,8 +146,13 @@ const AccordionGallery = ({
     if (!el) return;
 
     const measure = () => {
-      const rect = el.getBoundingClientRect();
-      const total = vertical ? rect.height : rect.width;
+      // Layout dimensions, not getBoundingClientRect(): the Projects genie
+      // animation scales a card wrapper with a CSS transform while it flies,
+      // and the rect would report the shrunken size, locking the media at its
+      // 140px floor after reopening. Also ignore zero-size measurements while
+      // the section is hidden, so the full-size value survives until shown.
+      const total = vertical ? el.clientHeight : el.clientWidth;
+      if (!total) return;
       const usable = Math.max(total - gap * (count - 1), 120);
       const size = Math.max(140, usable * Math.min(Math.max(expandRatio, 0.2), 0.9) * 1.22);
       mediaSizeRef.current = size;

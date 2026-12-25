@@ -1,0 +1,37 @@
+/* Edge backlight for the Projects heading during the collapse/expand "puff".
+   `--projects-glow` is driven from 0 → 1 → 0 by the GSAP timeline in
+   projects-section.tsx; the heading sits at glow 0 when idle. */
+:root {
+  --projects-glow-rgb: 216 96 122;
+}
+
+.dark {
+  --projects-glow-rgb: 255 159 252;
+}
+
+.projects-heading-label {
+  --projects-glow: 0;
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  text-shadow:
+    0 0 calc(var(--projects-glow) * 8px)
+      rgb(var(--projects-glow-rgb) / calc(var(--projects-glow) * 0.75)),
+    0 0 calc(var(--projects-glow) * 22px)
+      rgb(var(--projects-glow-rgb) / calc(var(--projects-glow) * 0.45));
+}
+
+/* A blurred duplicate of the word sits behind the glyphs, so the light reads
+   as a halo around the letter edges rather than a shadow under them. */
+.projects-heading-label::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: rgb(var(--projects-glow-rgb));
+  opacity: calc(var(--projects-glow) * 0.7);
+  filter: blur(calc(1px + var(--projects-glow) * 10px));
+  pointer-events: none;
+}
