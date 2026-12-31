@@ -49,6 +49,10 @@
 }
 
 :root {
+    /* `only light` (not plain `light`) is the spec'd opt-out from Safari 27.3+
+       Adaptive Dark Mode. next-themes no longer writes an inline `color-scheme`
+       (see ThemeProvider) so this rule and `.dark` below control browser UI too. */
+    color-scheme: only light;
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     /* Descended from Wada Sanzo No. 276, but lifted most of the way to white.
@@ -117,6 +121,7 @@
 }
 
 .dark {
+    color-scheme: dark;
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
     /* Inverted for the dark field: a near-white core with a wide, faint bloom.

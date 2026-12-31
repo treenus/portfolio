@@ -150,9 +150,13 @@
   .ag-panel--active {
     min-height: 260px;
   }
+  /* Stacked panels grow via min-height, so let the media fill the panel
+     instead of using the horizontal layout's --ag-media-size height. That
+     derived height is shorter than the expanded panel and would letterbox
+     the image inside the vertical frame. */
   .accordion-gallery .ag-panel__media {
     width: 100%;
-    height: var(--ag-media-size);
+    height: 100%;
   }
 }
 

@@ -31,6 +31,10 @@ function ThemeProvider({
       attribute="class"
       defaultTheme="system"
       enableSystem
+      // color-scheme is handled in globals.css (`only light` / `dark`) so
+      // Safari 27.3+ Adaptive Dark Mode recognizes the light theme as an
+      // explicit opt-out instead of repainting the page a dark green.
+      enableColorScheme={false}
       {...props}
     >
       <ThemeHotkey />

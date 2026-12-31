@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono, Playfair_Display } from "next/font/google"
 
 import "./globals.css"
@@ -20,6 +20,14 @@ const SITE_NAME = "Burak Arslan"
 const SITE_TITLE = "Burak Arslan — Software Engineer"
 const SITE_DESCRIPTION =
   "Portfolio of Burak Arslan, a software engineer working on mobile apps, embedded systems, and IoT — with a focus on small form-factor products built with 3D printing and microcontrollers."
+
+// Declares native light+dark support before first paint so Safari 27.3+
+// Adaptive Dark Mode leaves the site alone. Without this, Safari may apply its
+// hue-preserving paint-time inversion to the manually chosen light theme — the
+// yellow-green #fafbe8 backdrop turns into a dark green.
+export const viewport: Viewport = {
+  colorScheme: "light dark",
+}
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

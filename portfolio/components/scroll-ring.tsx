@@ -58,6 +58,8 @@ const TRAIL = 1.3
  */
 export const SCROLL_RING_RECALCULATE_EVENT = "portfolio:scroll-ring-recalculate"
 const RECALCULATE_DURATION = 200
+// How long after the last scroll event before a paused height adjustment resumes.
+const SCROLL_IDLE_MS = 140
 
 /**
  * A light source attached to the edge of the nav pill, tracing it as the page
@@ -221,11 +223,22 @@ export function ScrollRing({
 
     let raf = 0
     let transitionRaf = 0
+    let scrollIdleTimer = 0
     let last = -1
+    let displayMax = 0
+    let adjustment: {
+      fromMax: number
+      toMax: number
+      remaining: number
+      startedAt: number | null
+    } | null = null
 
-    const readProgress = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight
-      return max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
+    const getScrollMax = () =>
+      Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+
+    const progressFor = (max: number) => {
+      const scrollY = window.scrollY
+      return max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0
     }
 
     const paint = (p: number) => {
@@ -247,71 +260,150 @@ export function ScrollRing({
       head.style.transform = `translate(${pt.x}px, ${pt.y}px)`
     }
 
-    const stopTransition = () => {
-      if (transitionRaf) {
-        cancelAnimationFrame(transitionRaf)
-        transitionRaf = 0
-      }
-    }
-
-    const apply = () => {
-      raf = 0
-      stopTransition()
-
-      const p = readProgress()
-
+    // Progress is always `scrollY / max`. A document-height change eases `max`
+    // from the pre-change value to the new one, so normal scrolling during the
+    // ease still responds against the in-flight denominator rather than jumping.
+    const renderAtMax = (max: number) => {
+      displayMax = max
+      const p = progressFor(max)
       // Skip sub-pixel churn; the difference is invisible but the DOM write is not.
       if (Math.abs(p - last) < 0.0002) return
       last = p
       paint(p)
     }
 
+    const stopAdjustmentFrame = () => {
+      if (transitionRaf) {
+        cancelAnimationFrame(transitionRaf)
+        transitionRaf = 0
+      }
+    }
+
+    const stepAdjustment = (now: number) => {
+      transitionRaf = 0
+      if (!adjustment || adjustment.startedAt === null) return
+
+      const duration = Math.max(1, adjustment.remaining)
+      const t = Math.min(1, (now - adjustment.startedAt) / duration)
+      const eased =
+        t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+      const max =
+        adjustment.fromMax + (adjustment.toMax - adjustment.fromMax) * eased
+      renderAtMax(max)
+
+      if (t < 1) {
+        transitionRaf = requestAnimationFrame(stepAdjustment)
+      } else {
+        displayMax = adjustment.toMax
+        adjustment = null
+        renderAtMax(displayMax)
+      }
+    }
+
+    const startAdjustmentFrame = () => {
+      if (!adjustment || adjustment.startedAt !== null) return
+      adjustment.toMax = getScrollMax()
+      adjustment.fromMax = displayMax
+      adjustment.startedAt = performance.now()
+      transitionRaf = requestAnimationFrame(stepAdjustment)
+    }
+
+    const pauseAdjustment = () => {
+      if (!adjustment || adjustment.startedAt === null) return
+      stopAdjustmentFrame()
+      const elapsed = performance.now() - adjustment.startedAt
+      adjustment.remaining = Math.max(0, adjustment.remaining - elapsed)
+      adjustment.fromMax = displayMax
+      adjustment.startedAt = null
+    }
+
+    const clearScrollIdle = () => {
+      if (scrollIdleTimer) {
+        window.clearTimeout(scrollIdleTimer)
+        scrollIdleTimer = 0
+      }
+    }
+
+    const apply = () => {
+      raf = 0
+      if (adjustment) {
+        renderAtMax(displayMax)
+        return
+      }
+      renderAtMax(getScrollMax())
+    }
+
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(apply)
     }
 
+    const onScroll = () => {
+      if (!adjustment) {
+        schedule()
+        return
+      }
+
+      // Pause the height adjustment while the user is scrolling, and keep the
+      // ring tracking their scroll against the frozen denominator. Resume once
+      // scrolling goes quiet.
+      pauseAdjustment()
+      clearScrollIdle()
+      scrollIdleTimer = window.setTimeout(() => {
+        scrollIdleTimer = 0
+        if (adjustment) startAdjustmentFrame()
+      }, SCROLL_IDLE_MS)
+      schedule()
+    }
+
+    const onResize = () => {
+      clearScrollIdle()
+      stopAdjustmentFrame()
+      adjustment = null
+      schedule()
+    }
+
     // Document height changed while scrollY did not (e.g. Projects closing).
-    // Ease from the currently displayed progress to the recalculated target.
+    // Ease the scroll denominator to its new value instead of snapping.
     const recalculate = () => {
       if (raf) {
         cancelAnimationFrame(raf)
         raf = 0
       }
-      stopTransition()
+      clearScrollIdle()
+      stopAdjustmentFrame()
 
-      const target = readProgress()
-      const from = last < 0 ? target : last
-      if (Math.abs(target - from) < 0.0002) {
-        last = target
-        paint(target)
+      const nextMax = getScrollMax()
+      if (last < 0) {
+        renderAtMax(nextMax)
         return
       }
 
-      const start = performance.now()
-      const step = (now: number) => {
-        transitionRaf = 0
-        const t = Math.min(1, (now - start) / RECALCULATE_DURATION)
-        const eased =
-          t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
-        const p = from + (target - from) * eased
-        last = p
-        paint(p)
-        if (t < 1) transitionRaf = requestAnimationFrame(step)
+      adjustment = {
+        fromMax: displayMax,
+        toMax: nextMax,
+        remaining: RECALCULATE_DURATION,
+        startedAt: null,
       }
-      transitionRaf = requestAnimationFrame(step)
+      if (Math.abs(nextMax - displayMax) < 1) {
+        adjustment = null
+        renderAtMax(nextMax)
+        return
+      }
+      startAdjustmentFrame()
     }
 
-    apply()
-    window.addEventListener("scroll", schedule, { passive: true })
-    window.addEventListener("resize", schedule)
+    renderAtMax(getScrollMax())
+    window.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("resize", onResize)
     window.addEventListener(SCROLL_RING_RECALCULATE_EVENT, recalculate)
 
     return () => {
-      window.removeEventListener("scroll", schedule)
-      window.removeEventListener("resize", schedule)
+      window.removeEventListener("scroll", onScroll)
+      window.removeEventListener("resize", onResize)
       window.removeEventListener(SCROLL_RING_RECALCULATE_EVENT, recalculate)
+      clearScrollIdle()
       if (raf) cancelAnimationFrame(raf)
-      stopTransition()
+      stopAdjustmentFrame()
     }
   }, [d, trail, layers])
 

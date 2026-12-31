@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { flushSync } from "react-dom"
 import { gsap } from "gsap"
 
@@ -174,9 +174,36 @@ function notifyScrollRing() {
   window.dispatchEvent(new Event(SCROLL_RING_RECALCULATE_EVENT))
 }
 
+// Matches AccordionGallery.css's mobile breakpoint (`max-width: 520px`). Mobile
+// uses the gallery's default presets; desktop gets the tuned horizontal ones.
+const GALLERY_DESKTOP_QUERY = "(min-width: 521px)"
+
+function subscribeGalleryDesktop(onChange: () => void) {
+  const query = window.matchMedia(GALLERY_DESKTOP_QUERY)
+  query.addEventListener("change", onChange)
+  return () => query.removeEventListener("change", onChange)
+}
+
+function getGalleryDesktopSnapshot() {
+  return window.matchMedia(GALLERY_DESKTOP_QUERY).matches
+}
+
+function getGalleryDesktopServerSnapshot() {
+  return false
+}
+
+function useGalleryDesktop() {
+  return useSyncExternalStore(
+    subscribeGalleryDesktop,
+    getGalleryDesktopSnapshot,
+    getGalleryDesktopServerSnapshot
+  )
+}
+
 export function ProjectsSection() {
   const [collapsed, setCollapsed] = useState(false)
   const [animating, setAnimating] = useState(false)
+  const desktopGallery = useGalleryDesktop()
   const headingLabelRef = useRef<HTMLSpanElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const cardRefs = useRef<(HTMLDivElement | null)[]>([])
@@ -592,11 +619,11 @@ export function ProjectsSection() {
                   <AccordionGallery
                     items={project.photos}
                     defaultIndex={0}
-                    height={420}
+                    height={desktopGallery ? 420 : undefined}
                     radius={16}
-                    gap={8}
-                    expandRatio={0.55}
-                    duration={0.5}
+                    gap={desktopGallery ? 8 : undefined}
+                    expandRatio={desktopGallery ? 0.55 : undefined}
+                    duration={desktopGallery ? 0.5 : undefined}
                     showLabels
                     grayscale
                     accentColor="var(--color-accent, #930b24)"
